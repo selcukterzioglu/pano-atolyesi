@@ -42,21 +42,18 @@ Program her açılışta temiz ve boş panoyla gelir. Denemek için sağdaki **�
 | Delete / Backspace | Seçili elemanı veya kabloyu kaldır |
 | Esc | Yerleştirmeyi veya aktif kablo çizimini iptal et, seçimi bırak |
 
-## Pano hazırlığı
+## Pano yerleşimi
 
-Orijinal plançetedeki renkli çerçeveler, kablolar ve el yazıları kaldırıldı. Fiziksel deliklerin konumu, boyutu ve gruplanması korundu; yüzey temiz bir ahşap dokuyla 622 × 740 px tasarım ölçüsünde yeniden kuruldu.
+Ahşap zemin üzerinde, 622 × 740 px tasarım ölçüsünde, orta eksene göre simetrik:
 
-Orijinal işaretlemenin anlamı, temiz panoda deliklerin boyutu ve konumuyla temsil edilir:
-
-| Renk | Anlam | Temiz panodaki karşılığı |
+| Delik | Adet | Yer |
 | --- | --- | --- |
-| Yeşil | Enerji girişi | En alttaki iki küçük delik |
-| Kırmızı | Buat | Üç büyük delik |
-| Mavi | Kasa | Sekiz orta delik |
-| Sarı | Alıcı çıkışı | Altı küçük delik |
-| Gri | Alttan geçen boru | Kablo güzergâhı olarak kullanılabilir |
+| Büyük | 3 buat | Orta sütun |
+| Orta | 8 kasa (anahtar, priz…) | İki yanda ikişer, iki sıra; sütun aralıkları eşit |
+| Küçük | 6 alıcı çıkışı (lamba, zil, kapı otomatiği…) | En dış sütunlar, buat sıraları |
+| Küçük | 2 enerji girişi | En altta, ortada |
 
-Temiz zemin dosyası: `assets/pano-temiz.webp`.
+Görseli yeniden üretmek için delik listesini `tools/pano-uret.mjs` ve `app.js` içindeki `HOLES` dizisinde birlikte değiştirip `node tools/pano-uret.mjs` çalıştırın (Brave veya Chromium gerekir). Zemin: `assets/ahsap-zemin.webp`, sonuç: `assets/pano-temiz.webp`.
 
 ## Teknik yapı
 

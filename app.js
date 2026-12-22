@@ -22,7 +22,7 @@
     lamba: { name: "Lamba", symbol: "sym-lamba", size: 80, group: "devices" },
     kapi: { name: "Kapı otomatiği", symbol: "sym-kapi", size: 76, group: "devices" },
     priz: { name: "Priz", symbol: "sym-priz", size: 78, group: "devices" },
-    buat: { name: "Buat", symbol: "sym-buat", size: 96, group: "connection" },
+    buat: { name: "Buat", symbol: "sym-buat", size: 112, group: "connection" },
     kasa: { name: "Kasa", symbol: "sym-kasa", size: 80, group: "connection" },
     enerji: { name: "Enerji girişi", symbol: "sym-enerji", size: 68, group: "connection" },
     sigorta: { name: "Sigorta", symbol: "sym-sigorta", size: 70, group: "connection" },
@@ -121,27 +121,17 @@
   const COLOR_ORDER = ["brown", "black", "blue", "pe", "red", "gray", "orange", "white"];
   const DEFAULT_SETTINGS = { tool: "wire", color: "brown", width: 5 };
 
-  /* Pano fotoğrafındaki fiziksel deliklerin konumları. */
+  /* Pano deliklerinin konumları; tools/pano-uret.mjs içindeki listeyle aynı olmalı. */
   const HOLES = [
-    { x: 349, y: 54, r: 36 },
-    { x: 343, y: 326, r: 33 },
-    { x: 346, y: 556, r: 32 },
-    { x: 139, y: 207, r: 28 },
-    { x: 244, y: 212, r: 28 },
-    { x: 448, y: 213, r: 28 },
-    { x: 551, y: 209, r: 28 },
-    { x: 162, y: 464, r: 27 },
-    { x: 262, y: 462, r: 27 },
-    { x: 441, y: 462, r: 27 },
-    { x: 535, y: 461, r: 27 },
-    { x: 116, y: 19, r: 10 },
-    { x: 571, y: 15, r: 10 },
-    { x: 153, y: 328, r: 9 },
-    { x: 539, y: 303, r: 9 },
-    { x: 175, y: 570, r: 9 },
-    { x: 533, y: 565, r: 9 },
-    { x: 349, y: 688, r: 9 },
-    { x: 352, y: 719, r: 10 }
+    // Buatlar (orta sütun)
+    ...[80, 330, 580].map((y) => ({ x: 311, y, r: 44 })),
+    // Kasalar: iki yanda ikişer
+    ...[205, 455].flatMap((y) => [71, 191, 431, 551].map((x) => ({ x, y, r: 29 }))),
+    // Alıcı çıkışları
+    ...[80, 330, 580].flatMap((y) => [71, 551].map((x) => ({ x, y, r: 10 }))),
+    // Enerji girişi
+    { x: 311, y: 675, r: 10 },
+    { x: 311, y: 712, r: 10 }
   ];
 
   const dom = {};
@@ -242,40 +232,38 @@
 
   function createDemoState() {
     const components = [
-      { id: uid(), kind: "enerji", x: 349, y: 688 },
-      { id: uid(), kind: "buat", x: 346, y: 556 },
-      { id: uid(), kind: "anahtar", x: 262, y: 462 },
-      { id: uid(), kind: "lamba", x: 441, y: 462 }
+      { id: uid(), kind: "enerji", x: 311, y: 675 },
+      { id: uid(), kind: "buat", x: 311, y: 580 },
+      { id: uid(), kind: "anahtar", x: 191, y: 455 },
+      { id: uid(), kind: "lamba", x: 551, y: 330 }
     ];
 
-    // Kablo başı ve sonu bileşen merkezine değil, bağlantı uçlarına oturur.
     const [enerji, buat, anahtar, lamba] = components;
-    const link = (start, end, via, color) => {
-      const anchors = [start, end].map(([component, terminalId]) => {
-        const terminal = terminalPoint(component, terminalId);
-        return [terminal.x, terminal.y];
-      });
-      const wire = smoothWire([anchors[0], ...via, anchors[1]], color, 5);
-      wire.from = { componentId: start[0].id, terminalId: start[1] };
-      wire.to = { componentId: end[0].id, terminalId: end[1] };
-      return wire;
+    // Uçtan uca dik açılı kablo; via ara köşelerdir.
+    const link = ([from, fromId], [to, toId], via, color) => {
+      const [start, end] = [terminalPoint(from, fromId), terminalPoint(to, toId)];
+      return {
+        id: uid(),
+        color,
+        width: 5,
+        ortho: true,
+        points: [[start.x, start.y], ...via(start, end), [end.x, end.y]].map((point) => point.map(round1)),
+        from: { componentId: from.id, terminalId: fromId },
+        to: { componentId: to.id, terminalId: toId }
+      };
     };
 
     const wires = [
       // Faz: enerji L -> buat -> anahtar
-      link([enerji, "sol"], [buat, "alt"], [[316, 642]], "brown"),
-      link([buat, "alt"], [anahtar, "sol"], [[292, 592], [246, 540], [218, 494]], "brown"),
+      link([enerji, "sol"], [buat, "sol"], (a, b) => [[234, a.y], [234, b.y]], "brown"),
+      link([buat, "sol"], [anahtar, "sol"], (a, b) => [[132, a.y], [132, b.y]], "brown"),
       // Anahtarlanmış faz: anahtar -> lamba
-      link([anahtar, "sag"], [lamba, "sol"], [[326, 432], [374, 436]], "black"),
+      link([anahtar, "sag"], [lamba, "sol"], (a, b) => [[251, a.y], [251, 393], [478, 393], [478, b.y]], "black"),
       // Nötr: lamba -> enerji N
-      link([lamba, "sag"], [enerji, "sag"], [[494, 510], [456, 590], [414, 654]], "blue")
+      link([lamba, "sag"], [enerji, "sag"], (a, b) => [[604, a.y], [604, b.y]], "blue")
     ];
 
     return { name: "Örnek aydınlatma", components, wires };
-  }
-
-  function smoothWire(anchors, color, width) {
-    return { id: uid(), color, width, points: catmullRom(anchors, 10) };
   }
 
   // Açılışta pano boş gelir; önceki çalışma ayrı anahtarda saklanır.
@@ -423,6 +411,7 @@
         from: normalizeLink(wire.from, points[0], components),
         to: normalizeLink(wire.to, points[points.length - 1], components)
       });
+      reanchor(wires[wires.length - 1], components);
     });
 
     const rawSettings = raw.settings && typeof raw.settings === "object" ? raw.settings : {};
@@ -449,6 +438,24 @@
     return component && terminalPoint(component, link.terminalId)
       ? { componentId: component.id, terminalId: link.terminalId }
       : null;
+  }
+
+  function reanchor(wire, components) {
+    const offset = (link, point) => {
+      if (!link) return [0, 0];
+      const terminal = terminalPoint(components.find((item) => item.id === link.componentId), link.terminalId);
+      return [round1(terminal.x) - point[0], round1(terminal.y) - point[1]];
+    };
+    const start = offset(wire.from, wire.points[0]);
+    const end = offset(wire.to, wire.points[wire.points.length - 1]);
+    if (Math.hypot(...start) < 0.2 && Math.hypot(...end) < 0.2) return;
+    if (wire.ortho) {
+      wire.points = PanoRoute.tidy(PanoRoute.shift(wire.points, start, end)).map((point) => point.map(round1));
+      return;
+    }
+    const last = wire.points.length - 1;
+    wire.points[0] = [wire.points[0][0] + start[0], wire.points[0][1] + start[1]].map(round1);
+    wire.points[last] = [wire.points[last][0] + end[0], wire.points[last][1] + end[1]].map(round1);
   }
 
   function linkTo(terminal) {
@@ -2541,38 +2548,6 @@
     }
 
     return points.filter((point, index) => keep[index]);
-  }
-
-  function catmullRom(points, samples) {
-    const output = [];
-    for (let index = 0; index < points.length - 1; index += 1) {
-      const p0 = points[Math.max(0, index - 1)];
-      const p1 = points[index];
-      const p2 = points[index + 1];
-      const p3 = points[Math.min(points.length - 1, index + 2)];
-
-      for (let sample = 0; sample < samples; sample += 1) {
-        const t = sample / samples;
-        const t2 = t * t;
-        const t3 = t2 * t;
-        const x = 0.5 * (
-          2 * p1[0] +
-          (-p0[0] + p2[0]) * t +
-          (2 * p0[0] - 5 * p1[0] + 4 * p2[0] - p3[0]) * t2 +
-          (-p0[0] + 3 * p1[0] - 3 * p2[0] + p3[0]) * t3
-        );
-        const y = 0.5 * (
-          2 * p1[1] +
-          (-p0[1] + p2[1]) * t +
-          (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * t2 +
-          (-p0[1] + 3 * p1[1] - 3 * p2[1] + p3[1]) * t3
-        );
-        output.push([round1(x), round1(y)]);
-      }
-    }
-    const last = points[points.length - 1];
-    output.push([round1(last[0]), round1(last[1])]);
-    return output;
   }
 
   function pathLength(points) {
