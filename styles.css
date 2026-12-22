@@ -2177,3 +2177,6 @@ kbd {
 
 /* Alıcının çalışma gerilimi */
 .palette-volts { margin-top: -3px; color: var(--dim); font-family: var(--font-mono); font-size: 10px; line-height: 1; }
+
+/* Yazarın logosu, sol panelin altında */
+.author-logo { display: block; width: 100%; height: auto; margin-top: 10px; font-family: Manrope, sans-serif; }
