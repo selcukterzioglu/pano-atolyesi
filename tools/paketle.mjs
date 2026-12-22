@@ -16,23 +16,32 @@ for (const ad of ['index.html', 'styles.css', 'depo.js', 'sim.js', 'tasks.js', '
   cpSync(`${kok}${ad}`, `${baslatici}/web/${ad}`)
 }
 cpSync(`${kok}assets`, `${baslatici}/web/assets`, { recursive: true })
+// Sürüm numarası Windows dosya bilgisine de yazılır
+execFileSync('python3', ['-I', `${baslatici}/simge/uret.py`], { stdio: 'inherit' })
 execFileSync('go', ['test', './...'], { cwd: baslatici, stdio: 'inherit' })
 
 // Yalnız programlar yenilenir; denemeden kalan .veri klasörü silinmez ve zip'e girmez
 mkdirSync(hedef, { recursive: true })
-const dosyalar = ['Pano Atölyesi.exe', 'Pano Atölyesi (Linux).com', 'OKU BENİ.txt', 'LICENSE']
+const dosyalar = ['Pano Atölyesi.exe', 'Pano Atölyesi (Linux).com', 'OKU BENİ.txt', 'LICENSE', 'Pano Atölyesi (Windows Eski).exe']
 cpSync(`${kok}LICENSE`, `${hedef}/LICENSE`)
-for (const [GOOS, ad, ek] of [['windows', dosyalar[0], ' -H=windowsgui'], ['linux', dosyalar[1], '']]) {
+// Windows 7 ve 8'i destekleyen son Go sürümü 1.20'dir; 32 bit program 32 ve 64 bit Windows'ta çalışır
+const hedefler = [
+  ['windows', 'amd64', dosyalar[0], ' -H=windowsgui', {}],
+  ['linux', 'amd64', dosyalar[1], '', {}],
+  ['windows', '386', dosyalar[4], ' -H=windowsgui', { GOTOOLCHAIN: 'go1.20.14' }],
+]
+for (const [GOOS, GOARCH, ad, ek, ortam] of hedefler) {
   rmSync(`${hedef}/${ad}`, { force: true })
-  execFileSync('go', ['build', '-trimpath', '-ldflags', `-s -w${ek}`, '-o', `${hedef}/${ad}`, '.'],
-    { cwd: baslatici, stdio: 'inherit', env: { ...process.env, GOOS, GOARCH: 'amd64', CGO_ENABLED: '0' } })
+  execFileSync('go', ['build', '-buildvcs=false', '-trimpath', '-ldflags', `-s -w${ek}`, '-o', `${hedef}/${ad}`, '.'],
+    { cwd: baslatici, stdio: 'inherit', env: { ...process.env, ...ortam, GOOS, GOARCH, CGO_ENABLED: '0' } })
 }
 
 writeFileSync(`${hedef}/${dosyalar[2]}`, `PANO ATÖLYESİ ${surum}
 
 Kurulum ve internet gerekmez. Klasörü USB belleğe de kopyalayabilirsiniz.
 
-Windows : "Pano Atölyesi.exe" dosyasına çift tıklayın.
+Windows 10/11 : "Pano Atölyesi.exe" dosyasına çift tıklayın.
+Windows 7/8   : "Pano Atölyesi (Windows Eski).exe". Bilgisayarda Chrome 109 kurulu olmalı.
           "Windows bilgisayarınızı korudu" uyarısı çıkarsa: Ek bilgi > Yine de çalıştır.
 Linux   : "Pano Atölyesi (Linux).com" dosyasına çift tıklayın. Açılmazsa bu klasörde
           uçbirim açıp ./"Pano Atölyesi (Linux).com" yazın.

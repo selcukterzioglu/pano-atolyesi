@@ -44,7 +44,7 @@ type sunucu struct {
 }
 
 func yeniSunucu(veri, anahtar, adres string, web fs.FS) *sunucu {
-	return &sunucu{veri: veri, anahtar: anahtar, adres: adres, web: http.FileServerFS(web), sonYoklama: time.Now(), kapat: func() {}}
+	return &sunucu{veri: veri, anahtar: anahtar, adres: adres, web: http.FileServer(http.FS(web)), sonYoklama: time.Now(), kapat: func() {}}
 }
 
 func (s *sunucu) yokla() {

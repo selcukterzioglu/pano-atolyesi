@@ -501,7 +501,7 @@
             <span>Panoyu temizle</span>
           </button>
         </div>
-        <p class="panel-note"><span class="note-dot" aria-hidden="true"></span>Pano boş açılır; son çalışma bu tarayıcıda saklanır.</p>
+        <p class="panel-note"><span class="note-dot" aria-hidden="true"></span>Pano boş açılır; son çalışma otomatik saklanır.</p>
       </section>
     </aside>
   </main>
@@ -512,6 +512,16 @@
 <div class="print-sheet" id="printSheet"></div>
 <input id="fileInput" type="file" accept="application/json,.json" hidden>
 
+<script>
+/* Çok eski tarayıcıda (ör. Internet Explorer) boş sayfa yerine açıklama. Eski yazımla yazılmalı. */
+if (!window.Promise || !window.fetch || !document.documentElement.replaceChildren) {
+  window.onload = function () {
+    document.body.innerHTML = '<div style="font:18px sans-serif;background:#fff;color:#000;padding:40px">' +
+      '<h1>Bu tarayıcı çok eski</h1><p>Pano Atölyesi için Chrome ya da Edge 109 veya daha yenisi gerekir. ' +
+      'Windows 7 bilgisayarda Chrome 109 kurup programı yeniden açın.</p></div>';
+  };
+}
+</script>
 <script src="depo.js"></script>
 <script src="sim.js"></script>
 <script src="tasks.js"></script>

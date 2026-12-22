@@ -10,6 +10,12 @@
   const key = sessionStorage.getItem("pano-anahtar");
   if (!key) return;
 
+  // Pencereyi ekrana sığdır (Edge uygulama penceresinde --start-maximized seçeneğini yok sayıyor).
+  if (fromUrl) {
+    window.moveTo(screen.availLeft || 0, screen.availTop || 0);
+    window.resizeTo(screen.availWidth, screen.availHeight);
+  }
+
   const api = (path) => `/api/${path}?k=${encodeURIComponent(key)}`;
   const ownKeys = () => Object.keys(localStorage).filter((name) => name.startsWith(PREFIX));
   const snapshot = () => JSON.stringify(Object.fromEntries(ownKeys().map((name) => [name, localStorage.getItem(name)])));
