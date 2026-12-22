@@ -16,7 +16,7 @@ Program her açılışta temiz ve boş panoyla gelir. Denemek için sağdaki **�
 
 ## Neler var
 
-- **Elemanlar:** Buton, zil, adi anahtar, komütatör anahtar, vaviyen anahtar, ara vaviyen, sigorta, lamba, kapı otomatiği, priz, buat, kasa, enerji girişi ve ek noktası. Anahtar türleri simgelerinden ayırt edilir. Buat simgesi diğer elemanlara göre daha büyük, ek noktası ise çok daha küçük tutuldu.
+- **Elemanlar:** Buton, zil, adi anahtar, komütatör anahtar, vaviyen anahtar, ara vaviyen, sigorta, lamba, kapı otomatiği, priz, enerji girişi ve ek noktası. Kasa ve buat ayrı eleman değildir; panonun delikleridir. Anahtar türleri simgelerinden ayırt edilir.
 - **Yerleştirme:** Elemanı paletten panoya sürükleyin ya da tıklayıp panoda bir noktaya tıklayın. Deliklere yakın bırakılan elemanlar delik merkezine yapışır.
 - **Bağlantı noktaları:** Her elemanın kablo uçları görünür. Adi anahtarda 2, komütatör ve vaviyen anahtarda 3 uç vardır. Enerji girişinde soldaki Faz (L), sağdaki Nötr (N), alttaki Toprak (PE) ucudur.
 - **Kablo çizimi:** Kablo bir bağlantı noktasından başlar ve başka bir noktaya bağlanana kadar açık kalır. Bağlanmadan Esc’ye basılır ya da pano dışına tıklanırsa iptal olur. Dik açıda boş yere her tıklama köşe koyar ve yönü yatay/düşey arasında değiştirir; serbest çizimde kablo farenin izini takip eder.
@@ -24,14 +24,15 @@ Program her açılışta temiz ve boş panoyla gelir. Denemek için sağdaki **�
 - **Renk:** Kahverengi (L), siyah, mavi (N), sarı-yeşil (PE), kırmızı, gri, turuncu, beyaz. Sarı-yeşil hat, toprak kablosu gibi çizilir. Renk listesi seçili kablonun rengini gösterir; seçim yoksa yeni çizgileri etkiler.
 - **Kalınlık:** 1–12 px arası sürgü. Seçili kablo varsa onun kalınlığını değiştirir.
 - **Düzenleme:** Yeni çizilen kablo seçilmez; renk ve kalınlık sonraki çizgilere uygulanır. Mevcut bir hattı veya elemanı değiştirmek için “Seç” aracını kullanın. Elemanı gövdesinden sürükleyerek her iki araçta da taşıyabilirsiniz; kabloda renk/kalınlık değiştirin. Sağ paneldeki çöp kutusu veya Delete tuşu seçiliyi kaldırır.
-- **Simülasyon:** **Enerji ver** düğmesiyle devre denenir. Adi, komütatör ve vaviyen anahtarlar tıklayınca konum değiştirir; buton basılı tutulduğu sürece kapalıdır. Faz ve nötrü tamamlanan lamba, zil, kapı otomatiği ve priz etkinleşir; eksik olan sağ panelde yazar. Faz–nötr veya faz–toprak kısa devresinde enerji kesilir. Aynı uca gelen kablolar birbirine bağlıdır; buatın farklı uçları birbirine bağlı değildir. Simülasyonda düzenleme kapalıdır (çıkış: Esc).
-- **Görevler:** Sağ paneldeki listeden bir görev seçilir (adi anahtarlı lamba, topraklı priz, butonla zil, iki butonla kapı otomatiği, komütatör, vaviyen). **Kontrol et** tüm anahtar konumlarını dener; kablo güzergâhı serbesttir. Görev seçiliyken **Örnek düzeni yükle** düğmesi kapalıdır. Panoda yalnızca görevde istenen cihazlar bulunmalıdır (buat, kasa ve ek noktası serbest). Yanlış kablo rengi görevi engellemez, ipucu olarak gösterilir. Tamamlanan görevler tarayıcıda saklanır.
+- **Simülasyon:** **Enerji ver** düğmesiyle devre denenir. Adi, komütatör ve vaviyen anahtarlar tıklayınca konum değiştirir; buton basılı tutulduğu sürece kapalıdır. Faz ve nötrü tamamlanan lamba, zil, kapı otomatiği ve priz etkinleşir; eksik olan sağ panelde yazar. Faz–nötr veya faz–toprak kısa devresinde enerji kesilir. Aynı uca gelen kablolar birbirine bağlıdır; bir elemanın farklı uçları birbirine bağlı değildir. Simülasyonda düzenleme kapalıdır (çıkış: Esc).
+- **Görevler:** Sağ paneldeki listeden bir görev seçilir (adi anahtarlı lamba, topraklı priz, butonla zil, iki butonla kapı otomatiği, komütatör, vaviyen). **Kontrol et** tüm anahtar konumlarını dener; kablo güzergâhı serbesttir. Görev seçiliyken **Örnek düzeni yükle** düğmesi kapalıdır. Panoda yalnızca görevde istenen cihazlar bulunmalıdır (ek noktası serbest). Yanlış kablo rengi görevi engellemez, ipucu olarak gösterilir. Tamamlanan görevler tarayıcıda saklanır.
 - **Çıktı:** **PNG olarak indir** ve **Yazdır** düğmeleri panoyu ad, tarih ve malzeme listesiyle tek görüntüye çizer.
 - **Sigorta:** Simülasyonda kısa devreyi kesebiliyorsa sigorta atar; tıklayınca yeniden kurulur. Sigortalı lamba ve ara vaviyen görevleri de vardır; sigorta diğer görevlerde de kullanılabilir.
-- **Ek noktası:** Bağlantı grubundan palete eklenir; kablo kesişimlerine bırakıldığında en yakın kesişime yapışır.
+- **Ek yapma:** Bir kablonun üzerine tıklayınca orada ek oluşur ve yeni kablo oradan başlar; açık bir kabloyu başka bir kablonun üzerinde bitirmek de ek yapar. Ekten çıkan kol silinince ek kalkar ve ana hat yeniden birleşir.
+- **Ek noktası:** Paletten bir kablonun ya da kesişimin üzerine bırakılırsa oradan geçen kabloları birleştirir.
 - **Geçmiş:** Geri al / yinele; en fazla 80 adım.
 - **Kayıt:** Pano her açılışta boş gelir. Çalışma tarayıcıda otomatik saklanır ve **Son çalışmayı getir** düğmesiyle geri alınır (yalnızca bir önceki çalışma tutulur). **Kaydet** düğmesi projeyi JSON olarak indirir, **Aç** düğmesi JSON projesi yükler (panoda çalışma varsa önce onay ister).
-- **Mobil:** Dar ekranlarda on dört elemanın tamamı ızgara düzeninde görünür. Dokunmatikte elemanı tıklayıp panoya dokunarak yerleştirin; bağlantı noktalarına dokunarak kablo başlatabilirsiniz. Taşıma sırasında eleman etiketleri gizlenir; seçilen elemanın adı sağ panelde görünür.
+- **Mobil:** Dar ekranlarda on iki elemanın tamamı ızgara düzeninde görünür. Dokunmatikte elemanı tıklayıp panoya dokunarak yerleştirin; bağlantı noktalarına dokunarak kablo başlatabilirsiniz. Taşıma sırasında eleman etiketleri gizlenir; seçilen elemanın adı sağ panelde görünür.
 
 ### Klavye kısayolları
 
@@ -78,7 +79,6 @@ Görseli yeniden üretmek için delik listesini `tools/pano-uret.mjs` ve `app.js
 ## Bu taslağın bilinçli sınırları
 
 - Kablo yalnızca uçlarından bağlanır. Bir uca bağlı kablo eleman taşınınca birlikte gelir; eleman silinirse kablo yerinde kalır ve bağlantısı kopar.
-- Ek noktası yalnızca görsel bir işaretçidir; kabloları elektriksel olarak birleştirmez.
 - Simülasyon yalnızca bağlantıyı denetler; akım, güç, kesit hesabı yapmaz. Seri bağlı alıcılar ve topraklama denetimi desteklenmez.
 - SVG dışa aktarma yoktur; PDF için **Yazdır** penceresinden “PDF olarak kaydet” seçilir.
 - Mobil görünüm çalışır durumdadır; bu ilk taslak masaüstü kullanımına göre kurgulanmıştır.

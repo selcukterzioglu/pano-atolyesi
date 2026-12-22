@@ -2150,3 +2150,6 @@ kbd {
 }
 
 .check-row input { width: 15px; height: 15px; margin: 0; accent-color: var(--amber); }
+
+/* Ek noktası küçük kalsın: etiketi gösterilmez. */
+.device[data-kind="ek"] .device-label { display: none; }

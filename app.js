@@ -30,7 +30,8 @@
   };
 
   const DEVICE_KINDS = ["buton", "zil", "anahtar", "komitator", "vaviyen", "ara", "lamba", "kapi", "priz"];
-  const CONNECTION_KINDS = ["buat", "kasa", "enerji", "sigorta", "ek"];
+  // Kasa ve buat panonun delikleridir; tanımları eski kayıtlar açılsın diye durur.
+  const CONNECTION_KINDS = ["enerji", "sigorta", "ek"];
 
   /* Elemanların kablo bağlantı noktaları; x/y, ikon kutusuna göre 0-1 arasıdır. */
   const TERMINAL_LAYOUTS = {
@@ -94,7 +95,7 @@
       { id: "sol", label: "Giriş", x: 0.05, y: 0.5 },
       { id: "sag", label: "Çıkış", x: 0.95, y: 0.5 }
     ],
-    ek: []
+    ek: [{ id: "o", label: "Ek", x: 0.5, y: 0.5 }]
   };
 
   const TERMINAL_SNAP = 26;
@@ -233,12 +234,11 @@
   function createDemoState() {
     const components = [
       { id: uid(), kind: "enerji", x: 311, y: 675 },
-      { id: uid(), kind: "buat", x: 311, y: 580 },
       { id: uid(), kind: "anahtar", x: 241, y: 455 },
       { id: uid(), kind: "lamba", x: 521, y: 330 }
     ];
 
-    const [enerji, buat, anahtar, lamba] = components;
+    const [enerji, anahtar, lamba] = components;
     // Uçtan uca dik açılı kablo; via ara köşelerdir.
     const link = ([from, fromId], [to, toId], via, color) => {
       const [start, end] = [terminalPoint(from, fromId), terminalPoint(to, toId)];
@@ -254,9 +254,8 @@
     };
 
     const wires = [
-      // Faz: enerji L -> buat -> anahtar
-      link([enerji, "sol"], [buat, "sol"], (a, b) => [[234, a.y], [234, b.y]], "brown"),
-      link([buat, "sol"], [anahtar, "sol"], (a, b) => [[180, a.y], [180, b.y]], "brown"),
+      // Faz: enerji L -> anahtar
+      link([enerji, "sol"], [anahtar, "sol"], (a, b) => [[180, a.y], [180, b.y]], "brown"),
       // Anahtarlanmış faz: anahtar -> lamba
       link([anahtar, "sag"], [lamba, "sol"], (a, b) => [[300, a.y], [300, 393], [452, 393], [452, b.y]], "black"),
       // Nötr: lamba -> enerji N
@@ -784,8 +783,18 @@
       }
       const point = pointFromEvent(event);
       const near = nearestTerminal(point.x, point.y);
-      if (near) startWire(event, near, linkTo(near));
-      else toast("Kabloyu bir bağlantı noktasından başlat.");
+      if (near) {
+        startWire(event, near, linkTo(near));
+        return;
+      }
+      const hit = findWireHit(point.x, point.y);
+      if (hit) {
+        const before = snapshot();
+        const junction = tapWire(hit);
+        startWire(event, junction, linkTo(junction), { before, axis: hit.axis });
+      } else {
+        toast("Kabloyu bir bağlantı noktasından ya da başka bir kablonun üzerinden başlat.");
+      }
       return;
     }
 
@@ -846,6 +855,7 @@
     const before = snapshot();
     const component = createComponent(kind, x, y);
     state.components.push(component);
+    if (kind === "ek") joinWiresAt(component);
     cancelPlacement();
 
     selectedWireId = null;
@@ -874,6 +884,7 @@
     const before = snapshot();
     const component = createComponent(kind, x, y);
     state.components.push(component);
+    if (kind === "ek") joinWiresAt(component);
 
     selectedWireId = null;
     if (settings.tool === "select") selectedId = component.id;
@@ -889,7 +900,9 @@
 
   function findSnap(kind, x, y) {
     if (kind === "ek") {
-      const intersection = findNearestIntersection(x, y);
+      const hit = findWireHit(x, y);
+      const intersection = findNearestIntersection(x, y) ||
+        (hit ? { x: hit.point[0], y: hit.point[1], distance: hit.distance } : null);
       return intersection
         ? { x: intersection.x, y: intersection.y, hole: { x: intersection.x, y: intersection.y, r: 15 }, distance: intersection.distance }
         : null;
@@ -1099,6 +1112,107 @@
     updateEmptyHint();
   }
 
+  /* ---------- Ek noktaları ---------- */
+
+  function closestOnSegment(x, y, a, b) {
+    const dx = b[0] - a[0];
+    const dy = b[1] - a[1];
+    const t = clamp(((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy || 1), 0, 1);
+    return [a[0] + t * dx, a[1] + t * dy];
+  }
+
+  // Verilen noktanın üzerine geldiği kablo yeri. from: açık kablonun başladığı uç.
+  function findWireHit(x, y, from = null) {
+    let best = null;
+    state.wires.forEach((wire) => {
+      const onStart = (link) => from && link &&
+        link.componentId === from.componentId && link.terminalId === from.terminalId;
+      if (onStart(wire.from) || onStart(wire.to)) return;
+      const tolerance = Math.max(7, wire.width / 2 + 4);
+      const ends = [wire.points[0], wire.points[wire.points.length - 1]];
+      for (let index = 0; index < wire.points.length - 1; index += 1) {
+        const a = wire.points[index];
+        const b = wire.points[index + 1];
+        const point = closestOnSegment(x, y, a, b).map(round1);
+        const distance = Math.hypot(x - point[0], y - point[1]);
+        if (distance > tolerance || (best && distance >= best.distance)) continue;
+        if (ends.some((end) => Math.hypot(point[0] - end[0], point[1] - end[1]) < 6)) continue;
+        const axis = Math.abs(b[0] - a[0]) >= Math.abs(b[1] - a[1]) ? "x" : "y";
+        best = { wire, index, point, axis, distance };
+      }
+    });
+    return best;
+  }
+
+  // Kabloyu vurulan yerden ikiye böler; iki parça da eke bağlanır.
+  function splitWire(hit, componentId) {
+    const { wire, index, point } = hit;
+    const link = { componentId, terminalId: "o" };
+    const clean = (points) => (wire.ortho
+      ? PanoRoute.tidy(points)
+      : points.filter((item, i) => !i || Math.hypot(item[0] - points[i - 1][0], item[1] - points[i - 1][1]) > 0.1));
+    const first = { ...wire, points: clean([...wire.points.slice(0, index + 1), point]), to: { ...link } };
+    const second = { ...wire, id: uid(), points: clean([point, ...wire.points.slice(index + 1)]), from: { ...link } };
+    state.wires.splice(state.wires.indexOf(wire), 1, first, second);
+    intersectionCache = null;
+  }
+
+  function tapWire(hit) {
+    const component = { id: uid(), kind: "ek", x: hit.point[0], y: hit.point[1] };
+    state.components.push(component);
+    splitWire(hit, component.id);
+    return { componentId: component.id, id: "o", x: component.x, y: component.y };
+  }
+
+  // Paletten kablonun üzerine bırakılan ek, oradan geçen bütün kabloları birleştirir.
+  function joinWiresAt(component) {
+    const touched = state.wires.filter((wire) => distanceToPolyline(component.x, component.y, wire.points) <= 2);
+    touched.forEach((wire) => {
+      for (let index = 0; index < wire.points.length - 1; index += 1) {
+        if (distanceToSegment(component.x, component.y, wire.points[index], wire.points[index + 1]) > 2) continue;
+        const ends = [wire.points[0], wire.points[wire.points.length - 1]];
+        if (ends.some((end) => Math.hypot(component.x - end[0], component.y - end[1]) < 6)) return;
+        splitWire({ wire, index, point: [round1(component.x), round1(component.y)] }, component.id);
+        return;
+      }
+    });
+  }
+
+  function wiresOn(componentId) {
+    return state.wires.filter((wire) => [wire.from, wire.to].some((link) => link && link.componentId === componentId));
+  }
+
+  // Ekte yalnız iki kablo kaldıysa ek kalkar, iki parça tek kablo olur.
+  function mergeJunction(componentId) {
+    const attached = wiresOn(componentId);
+    if (attached.length !== 2) return;
+    const reverse = (wire) => ({ ...wire, points: [...wire.points].reverse(), from: wire.to, to: wire.from });
+    let [first, second] = attached;
+    if (!(first.to && first.to.componentId === componentId)) first = reverse(first);
+    if (!(second.from && second.from.componentId === componentId)) second = reverse(second);
+    const straight = Boolean(first.ortho && second.ortho);
+    const points = [...first.points, ...second.points.slice(1)];
+    const merged = { ...first, ortho: straight, points: straight ? PanoRoute.tidy(points) : points, to: second.to };
+    state.wires.splice(state.wires.indexOf(attached[0]), 1, merged);
+    state.wires.splice(state.wires.indexOf(attached[1]), 1);
+    state.components = state.components.filter((component) => component.id !== componentId);
+  }
+
+  // Kablo silinince boşa çıkan ekler de temizlenir.
+  function removeWires(ids) {
+    const removed = state.wires.filter((wire) => ids.includes(wire.id));
+    state.wires = state.wires.filter((wire) => !ids.includes(wire.id));
+    removed.flatMap((wire) => [wire.from, wire.to]).filter(Boolean).forEach(({ componentId }) => {
+      const component = state.components.find((item) => item.id === componentId);
+      if (!component || component.kind !== "ek") return;
+      if (!wiresOn(componentId).length) {
+        state.components = state.components.filter((item) => item.id !== componentId);
+      } else {
+        mergeJunction(componentId);
+      }
+    });
+  }
+
   /* ---------- Kablo çizimi ---------- */
 
   /*
@@ -1106,11 +1220,12 @@
    * Her bas-bırak bir "tıklama"dır: uca denk gelirse bağlar, boşa denk gelirse
    * dik açıda köşe koyup yönü değiştirir. Bağlanmayan kablo kaydedilmez.
    */
-  function startWire(event, terminal, link) {
+  // tapped: kablo üzerinden ek yaparak başlandıysa { before, axis }.
+  function startWire(event, terminal, link, tapped = null) {
     event.preventDefault();
     if (selectedId || selectedWireId) setSelected(null);
     const start = [round1(terminal.x), round1(terminal.y)];
-    activeWireBefore = snapshot();
+    activeWireBefore = tapped ? tapped.before : snapshot();
     activeWirePointerId = event.pointerId;
     activeWire = {
       id: uid(),
@@ -1122,15 +1237,18 @@
       to: null,
       cursor: { x: start[0], y: start[1] },
       axis: null,
+      tapAxis: tapped ? tapped.axis : null,
       opening: true // İlk basışın bırakılışı, uçta kaldıysa tıklama sayılmaz.
     };
     const side = linkSide(activeWire.from);
     activeWire.axis = side === "top" || side === "bottom" ? "y" : "x";
+    // Ekten çıkan kol, ana hatta dik başlar.
+    if (tapped) activeWire.axis = tapped.axis === "x" ? "y" : "x";
 
     window.addEventListener("pointermove", onWireMove);
     window.addEventListener("pointerup", onWireUp);
     window.addEventListener("pointercancel", onWireUp);
-    renderWires();
+    if (tapped) renderAll(); else renderWires();
     updateEmptyHint();
   }
 
@@ -1172,6 +1290,12 @@
       connectWire(target);
       return;
     }
+    const hit = tapTarget(activeWire, point);
+    if (hit) {
+      const sides = tapSides(activeWire, hit);
+      connectWire(tapWire(hit), sides);
+      return;
+    }
     activeWire.cursor = point;
     if (activeWire.ortho) {
       const last = activeWire.points[activeWire.points.length - 1];
@@ -1188,24 +1312,44 @@
     return axis === "x" ? [round1(point.x), from[1]] : [from[0], round1(point.y)];
   }
 
-  // Açık kablonun verilen uca bağlanmış hali.
-  function routeTo(wire, target) {
+  // Başlangıç ucunun hemen yanı, yön değiştirme tıklamalarına bırakılır.
+  function tapTarget(wire, point) {
+    const start = wire.points[0];
+    if (Math.hypot(point.x - start[0], point.y - start[1]) <= TERMINAL_SNAP) return null;
+    return findWireHit(point.x, point.y, wire.from);
+  }
+
+  // Eke bir uçtan değil kablodan gelinirken ana hatta dik varılır.
+  function sideToward(axis, point, other) {
+    if (axis === "x") return other[1] < point[1] ? "top" : "bottom";
+    return other[0] < point[0] ? "left" : "right";
+  }
+
+  function tapSides(wire, hit) {
+    return { end: sideToward(hit.axis, hit.point, wire.points[0]) };
+  }
+
+  // Açık kablonun verilen noktaya bağlanmış hali.
+  function routeTo(wire, target, sides = {}) {
     const end = [round1(target.x), round1(target.y)];
     if (!wire.ortho) return [...wire.points.slice(0, wire.points.length > 1 ? -1 : 1), end];
     const last = wire.points[wire.points.length - 1];
+    const startSide = wire.tapAxis ? sideToward(wire.tapAxis, last, end) : linkSide(wire.from);
+    const endSide = sides.end || (target.componentId ? linkSide(linkTo(target)) : null);
     // Köşe konmadıysa güzergâh uçların yönüne göre kurulur.
     const path = wire.points.length === 1
-      ? PanoRoute.connect(last, end, linkSide(wire.from), linkSide(linkTo(target)))
+      ? PanoRoute.connect(last, end, startSide, endSide)
       : PanoRoute.tidy([...wire.points, wire.axis === "x" ? [end[0], last[1]] : [last[0], end[1]], end]);
     return path.map((point) => [round1(point[0]), round1(point[1])]);
   }
 
-  function connectWire(target) {
-    const { cursor, axis, opening, ...wire } = activeWire;
-    const points = routeTo(activeWire, target);
+  function connectWire(target, sides) {
+    const points = routeTo(activeWire, target, sides);
+    const { cursor, axis, opening, tapAxis, ...wire } = activeWire;
     wire.points = wire.ortho ? points : cleanWirePath(points);
     wire.to = linkTo(target);
     const before = activeWireBefore;
+    activeWire.tapAxis = null; // Bağlandı: kapanışta ek geri alınmaz.
     closeWire();
     state.wires.push(wire);
     selectedId = null;
@@ -1236,6 +1380,7 @@
   function linkSide(link) {
     if (!link) return null;
     const component = state.components.find((item) => item.id === link.componentId);
+    if (component && component.kind === "ek") return null;
     const terminal = component && TERMINAL_LAYOUTS[component.kind].find((item) => item.id === link.terminalId);
     return terminal ? terminalSide(terminal) : null;
   }
@@ -1244,6 +1389,8 @@
   function previewWire(wire) {
     const near = nearestTerminal(wire.cursor.x, wire.cursor.y, wire.from);
     if (near) return { ...wire, points: routeTo(wire, near) };
+    const hit = tapTarget(wire, wire.cursor);
+    if (hit) return { ...wire, points: routeTo(wire, { x: hit.point[0], y: hit.point[1] }, tapSides(wire, hit)) };
     if (!wire.ortho) return wire;
     const last = wire.points[wire.points.length - 1];
     return { ...wire, points: [...wire.points, alongAxis(last, wire.cursor, wire.axis)] };
@@ -1300,7 +1447,7 @@
     x = clamp(x, 0, BOARD_W);
     y = clamp(y, 0, BOARD_H);
 
-    const snap = findSnap(deviceDrag.component.kind, x, y);
+    const snap = deviceDrag.component.kind === "ek" ? null : findSnap(deviceDrag.component.kind, x, y);
     if (snap) {
       x = snap.x;
       y = snap.y;
@@ -1472,19 +1619,26 @@
   function deleteSelected() {
     if (selectedWireId) {
       const before = snapshot();
-      state.wires = state.wires.filter((wire) => wire.id !== selectedWireId);
+      removeWires([selectedWireId]);
       selectedWireId = null;
       commit(before);
       renderAll();
       toast("Kablo kaldırıldı.");
       return;
     }
-    if (!selectedId) return;
+    const target = state.components.find((component) => component.id === selectedId);
+    if (!target) return;
     const before = snapshot();
-    state.components = state.components.filter((component) => component.id !== selectedId);
+    if (target.kind === "ek") {
+      // Ana hat (ilk iki parça) birleşir, ekten çıkan kollar silinir.
+      const attached = wiresOn(target.id);
+      if (attached.length === 2) mergeJunction(target.id);
+      else removeWires(attached.slice(attached.length > 2 ? 2 : 0).map((wire) => wire.id));
+    }
+    state.components = state.components.filter((component) => component.id !== target.id);
     state.wires.forEach((wire) => {
-      if (wire.from && wire.from.componentId === selectedId) wire.from = null;
-      if (wire.to && wire.to.componentId === selectedId) wire.to = null;
+      if (wire.from && wire.from.componentId === target.id) wire.from = null;
+      if (wire.to && wire.to.componentId === target.id) wire.to = null;
     });
     selectedId = null;
     commit(before);
@@ -2224,8 +2378,8 @@
           y: component.y,
           size: meta.size,
           symbol: meta.symbol,
-          label: meta.boardLabel || meta.name,
-          terminals: (TERMINAL_LAYOUTS[component.kind] || []).map((terminal, index) => {
+          label: component.kind === "ek" ? "" : meta.name,
+          terminals: (component.kind === "ek" ? [] : TERMINAL_LAYOUTS[component.kind]).map((terminal, index) => {
             const side = terminalSide(terminal);
             return {
               x: points[index].x,
@@ -2370,9 +2524,17 @@
 
   function cancelActiveWire() {
     if (!activeWire) return;
+    // Ekle başlayan yarım kablo iptal olunca ek de geri alınır.
+    const restore = activeWire.tapAxis ? JSON.parse(activeWireBefore) : null;
     closeWire();
-    renderWires();
-    updateEmptyHint();
+    if (restore) {
+      state.components = restore.components;
+      state.wires = restore.wires;
+      renderAll();
+    } else {
+      renderWires();
+      updateEmptyHint();
+    }
   }
 
   function cancelPointerGestures() {

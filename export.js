@@ -96,7 +96,7 @@
 
     // Etiket: alt, üst, sağ, sol sırasıyla boş ve pano içinde kalan ilk yer.
     context.font = '400 11px "IBM Plex Mono", monospace';
-    devices.forEach((device) => {
+    devices.filter((device) => device.label).forEach((device) => {
       const w = context.measureText(device.label).width + 10;
       const h = 17;
       const half = device.size / 2;
