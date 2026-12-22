@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#171511">
+  <meta name="description" content="Elektrik tesisatı uygulama panosu üzerinde eleman yerleştirme ve serbest kablo çizimi için ilk taslak.">
+  <title>Pano Atölyesi — Elektrik Tesisatı</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- Eleman ve arayüz ikonları: harici istek yok, dosya file:// ile de açılabilir. -->
+<svg class="svg-sprite" width="0" height="0" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="g-metal" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fbf9f1"/>
+      <stop offset=".32" stop-color="#cdc9bc"/>
+      <stop offset=".62" stop-color="#8d897c"/>
+      <stop offset="1" stop-color="#d9d5c8"/>
+    </linearGradient>
+    <linearGradient id="g-metal-dark" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#d6d1c2"/>
+      <stop offset=".35" stop-color="#8f8a7b"/>
+      <stop offset=".7" stop-color="#49463c"/>
+      <stop offset="1" stop-color="#9f9a8b"/>
+    </linearGradient>
+    <linearGradient id="g-porcelain" x1=".15" y1="0" x2=".85" y2="1">
+      <stop offset="0" stop-color="#fffdf5"/>
+      <stop offset=".55" stop-color="#eee6d5"/>
+      <stop offset="1" stop-color="#c9c0ac"/>
+    </linearGradient>
+    <linearGradient id="g-green" x1=".15" y1="0" x2=".8" y2="1">
+      <stop offset="0" stop-color="#b9f7a1"/>
+      <stop offset=".44" stop-color="#57c86c"/>
+      <stop offset="1" stop-color="#177f3d"/>
+    </linearGradient>
+    <linearGradient id="g-brass" x1=".1" y1="0" x2=".8" y2="1">
+      <stop offset="0" stop-color="#ffe5a4"/>
+      <stop offset=".38" stop-color="#d8a542"/>
+      <stop offset=".72" stop-color="#9d6a21"/>
+      <stop offset="1" stop-color="#c48e35"/>
+    </linearGradient>
+    <linearGradient id="g-orange" x1=".1" y1="0" x2=".85" y2="1">
+      <stop offset="0" stop-color="#ffd38a"/>
+      <stop offset=".4" stop-color="#e88d32"/>
+      <stop offset="1" stop-color="#a84d14"/>
+    </linearGradient>
+    <radialGradient id="g-bulb" cx=".4" cy=".28" r=".82">
+      <stop offset="0" stop-color="#fffdf1"/>
+      <stop offset=".45" stop-color="#ffedb4"/>
+      <stop offset="1" stop-color="#e9b44c"/>
+    </radialGradient>
+    <radialGradient id="g-glow" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#ffd46c" stop-opacity=".46"/>
+      <stop offset=".55" stop-color="#ffd46c" stop-opacity=".2"/>
+      <stop offset="1" stop-color="#ffd46c" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="g-socket" cx=".45" cy=".35" r=".75">
+      <stop offset="0" stop-color="#4f4b41"/>
+      <stop offset="1" stop-color="#27251f"/>
+    </radialGradient>
+    <linearGradient id="g-buat" x1=".12" y1="0" x2=".88" y2="1">
+      <stop offset="0" stop-color="#a29d8e"/>
+      <stop offset=".38" stop-color="#6d6a5f"/>
+      <stop offset=".75" stop-color="#555249"/>
+      <stop offset="1" stop-color="#77736a"/>
+    </linearGradient>
+  </defs>
+
+  <symbol id="sym-buton" viewBox="0 0 120 120">
+    <circle cx="60" cy="62" r="43" fill="#0a0907" opacity=".22"/>
+    <circle cx="60" cy="58" r="42" fill="url(#g-metal)"/>
+    <circle cx="60" cy="58" r="34" fill="#211f1a"/>
+    <circle cx="60" cy="57" r="29" fill="url(#g-porcelain)"/>
+    <circle cx="60" cy="57" r="23" fill="url(#g-green)"/>
+    <circle cx="60" cy="57" r="23" fill="none" stroke="#0c3c1b" stroke-opacity=".5" stroke-width="2"/>
+    <path d="M41 46C46 36 56 31 67 32" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".36"/>
+    <circle cx="60" cy="58" r="42" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="1"/>
+  </symbol>
+
+  <symbol id="sym-zil" viewBox="0 0 120 120">
+    <g fill="none" stroke="#e0aa46" stroke-width="2.8" stroke-linecap="round" opacity=".55">
+      <path d="M18 42C13 52 13 68 18 78"/>
+      <path d="M10 35C3 49 3 71 10 85"/>
+      <path d="M102 42C107 52 107 68 102 78"/>
+      <path d="M110 35C117 49 117 71 110 85"/>
+    </g>
+    <circle cx="60" cy="65" r="39" fill="#0a0907" opacity=".18"/>
+    <path d="M60 24C46 24 40 37 39 54C38 67 34 75 27 81H93C86 75 82 67 81 54C80 37 74 24 60 24Z" fill="url(#g-brass)"/>
+    <path d="M27 81H93C97 81 99 83.5 99 86.5C99 89.5 97 92 93 92H27C23 92 21 89.5 21 86.5C21 83.5 23 81 27 81Z" fill="#8f5d18"/>
+    <path d="M44 40C46 32 52 28 60 27" fill="none" stroke="#fff5cf" stroke-opacity=".5" stroke-width="4" stroke-linecap="round"/>
+    <rect x="54" y="17" width="12" height="12" rx="6" fill="#b3812a"/>
+    <circle cx="60" cy="19" r="4" fill="#e2b95e"/>
+    <circle cx="60" cy="101" r="6.5" fill="url(#g-metal-dark)"/>
+  </symbol>
+
+  <symbol id="sym-anahtar" viewBox="0 0 120 120">
+    <rect x="27" y="11" width="66" height="97" rx="12" fill="#0a0907" opacity=".22"/>
+    <rect x="28" y="12" width="64" height="94" rx="11" fill="url(#g-porcelain)" stroke="#f7f1e3" stroke-width="1.2"/>
+    <rect x="35" y="19" width="50" height="80" rx="7" fill="#d8d0bf"/>
+    <rect x="43" y="27" width="34" height="64" rx="5" fill="#25241f"/>
+    <path d="M47 33C53 29 67 29 73 33L73 58C66 62 54 62 47 58Z" fill="#f2ecde"/>
+    <path d="M47 62C54 66 66 66 73 62L73 86C66 90 54 90 47 86Z" fill="#c7bfaf"/>
+    <path d="M53 58H67" stroke="#090807" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="60" cy="24" r="2" fill="#b6975e"/>
+    <circle cx="60" cy="95" r="2" fill="#9e9788"/>
+  </symbol>
+
+  <symbol id="sym-lamba" viewBox="0 0 120 120">
+    <circle cx="60" cy="48" r="43" fill="url(#g-glow)"/>
+    <circle cx="60" cy="49" r="29" fill="url(#g-bulb)" stroke="#f4e2ab" stroke-width="2"/>
+    <path d="M51 65H69L67 77H53Z" fill="url(#g-bulb)" opacity=".92"/>
+    <path d="M52 53C55 47 58 46 60 52C62 58 66 52 68 50" fill="none" stroke="#b46c16" stroke-width="2.4" stroke-linecap="round"/>
+    <rect x="49" y="75" width="22" height="25" rx="5" fill="url(#g-metal-dark)"/>
+    <path d="M50 82H70M50 88H70M52 94H68" stroke="#4c473d" stroke-width="2.2"/>
+    <circle cx="60" cy="49" r="29" fill="none" stroke="#fff" stroke-opacity=".4" stroke-width="1"/>
+    <path d="M44 37C48 29 56 25 64 25" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".5"/>
+  </symbol>
+
+  <symbol id="sym-kapi" viewBox="0 0 120 120">
+    <rect x="34" y="10" width="52" height="100" rx="10" fill="#0a0907" opacity=".2"/>
+    <rect x="35" y="11" width="50" height="98" rx="9" fill="url(#g-porcelain)" stroke="#f7f1e3" stroke-width="1.1"/>
+    <rect x="43" y="20" width="34" height="26" rx="6" fill="#2b2923"/>
+    <path d="M48 27H72M48 33H72M48 39H72" stroke="#a9a392" stroke-width="3" stroke-linecap="round" opacity=".75"/>
+    <circle cx="60" cy="72" r="18" fill="#282620"/>
+    <circle cx="60" cy="72" r="14" fill="url(#g-orange)"/>
+    <path d="M54 72C56 68 60 68 61 72C62 76 66 74 68 72" fill="none" stroke="#fff7e6" stroke-width="2.5" stroke-linecap="round" opacity=".85"/>
+    <circle cx="60" cy="96" r="3" fill="#98917f"/>
+    <circle cx="60" cy="19" r="2" fill="#b69961"/>
+    <path d="M39 26V92" stroke="#fff" stroke-opacity=".25" stroke-width="2"/>
+  </symbol>
+
+  <symbol id="sym-priz" viewBox="0 0 120 120">
+    <circle cx="60" cy="62" r="42" fill="#0a0907" opacity=".22"/>
+    <circle cx="60" cy="58" r="40" fill="url(#g-porcelain)" stroke="#f8f1e2" stroke-width="1.2"/>
+    <circle cx="60" cy="58" r="31" fill="#36332c"/>
+    <circle cx="60" cy="58" r="28" fill="url(#g-socket)"/>
+    <circle cx="50" cy="54" r="5.2" fill="#090806"/>
+    <circle cx="70" cy="54" r="5.2" fill="#090806"/>
+    <circle cx="50" cy="52" r="1.5" fill="#fff" opacity=".2"/>
+    <circle cx="70" cy="52" r="1.5" fill="#fff" opacity=".2"/>
+    <rect x="33" y="54" width="6" height="8" rx="2" fill="#b9b3a5"/>
+    <rect x="81" y="54" width="6" height="8" rx="2" fill="#b9b3a5"/>
+    <path d="M38 44C42 30 52 24 65 23" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".35"/>
+  </symbol>
+
+  <symbol id="sym-buat" viewBox="0 0 120 120">
+    <circle cx="60" cy="63" r="42" fill="#0a0907" opacity=".22"/>
+    <circle cx="60" cy="59" r="41" fill="url(#g-metal-dark)"/>
+    <circle cx="60" cy="59" r="35" fill="url(#g-buat)"/>
+    <circle cx="60" cy="59" r="35" fill="none" stroke="#f0e7d5" stroke-opacity=".22" stroke-width="1.5"/>
+    <circle cx="60" cy="30" r="4" fill="url(#g-metal)"/>
+    <circle cx="60" cy="88" r="4" fill="url(#g-metal)"/>
+    <circle cx="31" cy="59" r="4" fill="url(#g-metal)"/>
+    <circle cx="89" cy="59" r="4" fill="url(#g-metal)"/>
+    <circle cx="60" cy="59" r="12" fill="#2b2a25"/>
+    <path d="M52 51L68 67M68 51L52 67" stroke="#9f9a8d" stroke-width="4" stroke-linecap="round"/>
+    <path d="M39 35C44 29 51 25 60 24" fill="none" stroke="#fff" stroke-opacity=".3" stroke-width="3" stroke-linecap="round"/>
+  </symbol>
+
+  <symbol id="sym-kasa" viewBox="0 0 120 120">
+    <rect x="20" y="14" width="80" height="92" rx="11" fill="#0a0907" opacity=".25"/>
+    <rect x="21" y="15" width="78" height="90" rx="10" fill="url(#g-metal-dark)"/>
+    <rect x="27" y="21" width="66" height="78" rx="6" fill="#0c0b09"/>
+    <rect x="32" y="26" width="56" height="68" rx="5" fill="#11100d"/>
+    <rect x="32" y="26" width="56" height="68" rx="5" fill="none" stroke="#4a463d" stroke-width="2"/>
+    <circle cx="35" cy="30" r="3" fill="#b9b4a5"/>
+    <circle cx="85" cy="30" r="3" fill="#b9b4a5"/>
+    <circle cx="35" cy="88" r="3" fill="#b9b4a5"/>
+    <circle cx="85" cy="88" r="3" fill="#b9b4a5"/>
+    <path d="M29 58H38M82 58H91" stroke="#413e35" stroke-width="3" stroke-linecap="round"/>
+    <path d="M26 27V94" stroke="#fff" stroke-opacity=".18" stroke-width="2"/>
+  </symbol>
+
+  <symbol id="sym-enerji" viewBox="0 0 120 120">
+    <rect x="31" y="12" width="58" height="96" rx="9" fill="#0a0907" opacity=".22"/>
+    <rect x="32" y="13" width="56" height="94" rx="8" fill="url(#g-metal-dark)"/>
+    <rect x="38" y="19" width="44" height="82" rx="5" fill="#171612"/>
+    <rect x="38" y="19" width="44" height="82" rx="5" fill="none" stroke="#454136" stroke-width="1.5"/>
+    <path d="M60 30L78 70H42Z" fill="none" stroke="#e1ab3e" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M62 44L54 58H63L58 71" fill="none" stroke="#f2c65c" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="46" cy="28" r="2.5" fill="#d3a442"/>
+    <circle cx="74" cy="28" r="2.5" fill="#d3a442"/>
+    <rect x="45" y="88" width="30" height="4" rx="2" fill="#8b8576"/>
+  </symbol>
+
+  <symbol id="sym-ek" viewBox="0 0 120 120">
+    <g fill="none" stroke="#2a2117" stroke-width="9" stroke-linecap="round">
+      <path d="M60 18V42M60 78V102M18 60H42M78 60H102"/>
+    </g>
+    <g fill="none" stroke="#c2943d" stroke-width="3" stroke-linecap="round">
+      <path d="M60 20V42M60 78V100M20 60H42M78 60H100"/>
+    </g>
+    <circle cx="60" cy="60" r="32" fill="#0a0907" opacity=".2"/>
+    <circle cx="60" cy="60" r="31" fill="url(#g-metal-dark)"/>
+    <circle cx="60" cy="60" r="25" fill="url(#g-brass)"/>
+    <circle cx="60" cy="60" r="14" fill="#1b1812"/>
+    <path d="M53 53L67 67M67 53L53 67" fill="none" stroke="#fff2c0" stroke-width="3" stroke-linecap="round"/>
+  </symbol>
+
+  <symbol id="sym-kablo" viewBox="0 0 120 120">
+    <path d="M16 80C34 28 54 96 74 48S98 34 104 40" fill="none" stroke="currentColor" stroke-width="10" stroke-linecap="round"/>
+  </symbol>
+</svg>
+
+<div class="app" id="app">
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 34 34" fill="none">
+          <rect x="3.2" y="3.2" width="27.6" height="27.6" rx="8" stroke="currentColor" stroke-opacity=".55" stroke-width="1.4"/>
+          <circle cx="11" cy="11" r="2.2" fill="currentColor"/>
+          <circle cx="23" cy="11" r="2.2" fill="currentColor"/>
+          <circle cx="11" cy="23" r="2.2" fill="currentColor"/>
+          <circle cx="23" cy="23" r="1.6" stroke="currentColor" stroke-width="1.6"/>
+          <path d="M11 11C15 12 19 16 23 23" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+      </span>
+      <div>
+        <h1 class="brand-name">Pano Atölyesi</h1>
+        <div class="brand-sub">Elektrik tesisatı tezgahı</div>
+      </div>
+    </div>
+
+    <div class="project-field">
+      <label class="project-kicker" for="projectName">Çalışma alanı</label>
+      <div class="project-line">
+        <input id="projectName" class="project-input" type="text" value="Yeni pano" maxlength="64" autocomplete="off" spellcheck="false" aria-label="Pano adı">
+        <span class="save-state" id="saveState" data-state="idle" aria-live="polite">
+          <span class="save-dot" aria-hidden="true"></span>
+          <span id="saveText">Yeni taslak</span>
+        </span>
+      </div>
+    </div>
+
+    <div class="topbar-actions">
+      <button class="icon-button" id="undoBtn" type="button" title="Geri al (Ctrl+Z)" aria-label="Geri al" disabled>
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 5.5 4 9l3.5 3.5"/><path d="M4 9h7.1a4.2 4.2 0 0 1 4.2 4.2v.3"/></svg>
+      </button>
+      <button class="icon-button" id="redoBtn" type="button" title="Yinele (Ctrl+Shift+Z)" aria-label="Yinele" disabled>
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 5.5 16 9l-3.5 3.5"/><path d="M16 9H8.9A4.2 4.2 0 0 0 4.7 13.2v.3"/></svg>
+      </button>
+      <span class="topbar-rule" aria-hidden="true"></span>
+      <button class="text-button" id="loadBtn" type="button" title="JSON projesi yükle" aria-label="JSON projesi yükle">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13V4"/><path d="m6.8 7.2 3.2-3.2 3.2 3.2"/><path d="M4 13.5v1.7c0 .7.5 1.3 1.2 1.3h9.6c.7 0 1.2-.6 1.2-1.3v-1.7"/></svg>
+        <span>Aç</span>
+      </button>
+      <button class="primary-button" id="saveBtn" type="button" title="Projeyi JSON olarak indir" aria-label="Projeyi JSON olarak indir">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3.5v9.2"/><path d="m6.7 9.5 3.3 3.2 3.3-3.2"/><path d="M4 15.2h12"/></svg>
+        <span>Kaydet</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <aside class="panel panel-left" aria-label="Elemanlar">
+      <div class="panel-intro">
+        <div class="panel-heading">
+          <h2>Elemanlar</h2>
+          <span class="panel-count">12</span>
+        </div>
+        <p>Sürükle, panoya bırak. Ya da tıklayıp panoda bir noktaya koy.</p>
+      </div>
+
+      <div class="palette-scroll" id="paletteScroll">
+        <section class="palette-section" aria-labelledby="devicesTitle">
+          <h2 class="palette-title" id="devicesTitle">Cihazlar</h2>
+          <div class="palette-grid" id="devicesPalette"></div>
+        </section>
+        <section class="palette-section" aria-labelledby="connectionTitle">
+          <h2 class="palette-title" id="connectionTitle">Bağlantı</h2>
+          <div class="palette-grid" id="connectionPalette"></div>
+        </section>
+      </div>
+
+      <div class="panel-foot">
+        <div class="shortcut-row"><span>Geri al</span><span class="keys"><kbd>Ctrl</kbd><kbd>Z</kbd></span></div>
+        <div class="shortcut-row"><span>Yinele</span><span class="keys"><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>Z</kbd></span></div>
+        <div class="shortcut-row"><span>Seçiliyi kaldır</span><span class="keys"><kbd>Delete</kbd></span></div>
+      </div>
+    </aside>
+
+    <section class="stage" aria-label="Uygulama panosu">
+      <div class="stage-toolbar">
+        <div class="tool-toggle" role="group" aria-label="Çalışma aracı">
+          <button class="tool-button" id="wireTool" type="button" data-tool="wire" aria-pressed="true">
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2.8 12.2c2.4-6.6 4.7 4.8 7.1-.8s4.4-.7 7.3-2.6"/><circle cx="16.8" cy="8.7" r="1.3" fill="currentColor" stroke="none"/></svg>
+            <span>Kablo çiz</span>
+          </button>
+          <button class="tool-button" id="selectTool" type="button" data-tool="select" aria-pressed="false" title="Eleman veya kablo seç, seçileni taşı">
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3.6 15 9l-5.2 1.1L7.6 15.7 4 3.6Z"/></svg>
+            <span>Seç</span>
+          </button>
+        </div>
+        <button class="power-button" id="powerBtn" type="button" aria-pressed="false" title="Devreyi dene">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M10 3v7"/><path d="M6 5.5a6 6 0 1 0 8 0"/></svg>
+          <span id="powerText">Enerji ver</span>
+        </button>
+        <div class="stage-meta" id="stageMeta" aria-live="polite"></div>
+      </div>
+
+      <div class="stage-body" id="stageBody">
+        <div class="board-shell" id="boardShell">
+          <div class="board" id="board" data-tool="wire">
+            <div class="board-skin">
+              <img class="board-surface" src="assets/pano-temiz.webp" width="622" height="740" alt="Temizlenmiş ahşap uygulama panosu ve üzerindeki bağlantı delikleri" draggable="false">
+              <canvas class="wire-layer" id="wireLayer" aria-label="Kablo çizim katmanı"></canvas>
+              <div class="snap-hint" id="snapHint" aria-hidden="true"></div>
+            </div>
+            <div class="component-layer" id="componentLayer"></div>
+            <div class="board-empty" id="boardEmpty" hidden>
+              <span class="empty-kicker">İlk adım</span>
+              <strong>Paletten bir elemanı panoya bırak.</strong>
+              <span>Ya da panoya basılı tutup kabloyu doğrudan çiz.</span>
+            </div>
+            <div class="placement-banner" id="placementBanner" hidden>
+              <span class="placement-kicker">Yerleştir</span>
+              <strong id="placementName"></strong>
+              <span class="placement-detail">Panoya tıkla</span>
+              <kbd>Esc</kbd>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="panel panel-right" aria-label="Kablo ve pano ayarları">
+      <section class="inspector-section sim-section" id="simSection" hidden>
+        <div class="section-heading">
+          <h2>Simülasyon</h2>
+        </div>
+        <p class="section-copy">Anahtarlara tıkla; butonu basılı tut. Düzenlemek için enerjiyi kes (Esc).</p>
+        <ul class="sim-list" id="simList" aria-live="polite"></ul>
+        <div class="inspector-rule"></div>
+      </section>
+
+      <section class="inspector-section">
+        <div class="section-heading">
+          <h2>Görevler</h2>
+          <span class="panel-count" id="taskCount"></span>
+        </div>
+        <select class="task-select" id="taskSelect" aria-label="Görev seç">
+          <option value="">Serbest çalışma</option>
+        </select>
+        <div id="taskDetail" hidden>
+          <p class="section-copy" id="taskText"></p>
+          <p class="task-parts" id="taskParts"></p>
+          <button class="ghost-button task-check" id="taskCheck" type="button">Kontrol et</button>
+          <ul class="sim-list" id="taskResult" aria-live="polite"></ul>
+        </div>
+      </section>
+
+      <div class="inspector-rule"></div>
+
+      <section class="inspector-section">
+        <div class="section-heading">
+          <h2>Kablo</h2>
+        </div>
+        <p class="section-copy">Bağlantı noktasına tıkla; hedefe tıkla ya da sürükle. Panoda serbest çiz.</p>
+
+        <div class="wire-preview" id="wirePreview">
+          <canvas id="previewCanvas" aria-hidden="true"></canvas>
+        </div>
+
+        <div class="field-row">
+          <span class="field-label">Renk</span>
+          <span class="field-value" id="colorName">Kahverengi</span>
+        </div>
+        <div class="swatch-grid" id="swatchGrid" role="group" aria-label="Kablo rengi"></div>
+
+        <div class="field-row width-field">
+          <label class="field-label" for="widthRange">Kalınlık</label>
+          <output class="field-value" id="widthValue" for="widthRange">5 px</output>
+        </div>
+        <input class="range" id="widthRange" type="range" min="1" max="12" step="1" value="5" style="--fill: 36.36%" aria-label="Kablo kalınlığı">
+        <div class="range-ends" aria-hidden="true"><span>İnce</span><span>Kalın</span></div>
+        <p class="scope-note" id="scopeNote"><span class="scope-dot" aria-hidden="true"></span><span id="scopeNoteText">Renk ve kalınlık yeni çizgiler içindir; bir hattı düzenlemek için Seç aracıyla seç.</span></p>
+      </section>
+
+      <div class="inspector-rule" id="selectionDivider" hidden></div>
+
+      <section class="inspector-section" id="selectionSection" hidden>
+        <div class="section-heading">
+          <h2>Seçim</h2>
+        </div>
+        <div class="selection-row" id="selectionRow">
+          <span class="selection-icon" id="selectionIcon" aria-hidden="true"></span>
+          <div class="selection-copy">
+            <strong id="selectionName"></strong>
+            <span id="selectionHint">Sürükleyerek taşı</span>
+          </div>
+          <button class="icon-button danger" id="deleteSelected" type="button" title="Seçili elemanı kaldır" aria-label="Seçili elemanı kaldır">
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.2h12"/><path d="M8 6.2V4.8c0-.7.5-1.3 1.2-1.3h1.6c.7 0 1.2.6 1.2 1.3v1.4"/><path d="m5.6 6.2.6 9.1c0 .8.6 1.4 1.3 1.4h5c.8 0 1.3-.6 1.3-1.4l.6-9.1"/><path d="M8.4 9v4.8M11.6 9v4.8"/></svg>
+          </button>
+        </div>
+      </section>
+
+      <div class="inspector-rule"></div>
+
+      <section class="inspector-section">
+        <div class="section-heading">
+          <h2>Pano</h2>
+        </div>
+        <div class="panel-actions">
+          <button class="ghost-button" id="demoBtn" type="button">
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 6.5 10 3l6.5 3.5L10 10 3.5 6.5Z"/><path d="m3.5 10 6.5 3.5 6.5-3.5"/><path d="m3.5 13.5 6.5 3.5 6.5-3.5"/></svg>
+            <span>Örnek düzeni yükle</span>
+          </button>
+          <button class="ghost-button" id="restoreBtn" type="button" hidden>
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10a6 6 0 1 0 2-4.5"/><path d="M4 3.5V7h3.5"/></svg>
+            <span>Son çalışmayı getir</span>
+          </button>
+          <button class="ghost-button" id="clearBtn" type="button">
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.2h12"/><path d="M8 6.2V4.8c0-.7.5-1.3 1.2-1.3h1.6c.7 0 1.2.6 1.2 1.3v1.4"/><path d="m5.6 6.2.6 9.1c0 .8.6 1.4 1.3 1.4h5c.8 0 1.3-.6 1.3-1.4l.6-9.1"/></svg>
+            <span>Panoyu temizle</span>
+          </button>
+        </div>
+        <p class="panel-note"><span class="note-dot" aria-hidden="true"></span>Pano boş açılır; son çalışma bu tarayıcıda saklanır.</p>
+      </section>
+    </aside>
+  </main>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="palette-ghost" id="paletteGhost" aria-hidden="true" hidden></div>
+<input id="fileInput" type="file" accept="application/json,.json" hidden>
+
+<script src="sim.js"></script>
+<script src="tasks.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

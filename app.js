@@ -1,0 +1,2487 @@
+/* Pano Atölyesi — tek sayfalık, bağımlılıksız elektrik tesisatı taslağı */
+(() => {
+  "use strict";
+
+  const BOARD_W = 622;
+  const BOARD_H = 740;
+  const STORAGE_KEY = "pano-atolyesi-v1";
+  const PREVIOUS_KEY = "pano-atolyesi-onceki";
+  const TASK_KEY = "pano-atolyesi-gorevler";
+  const HISTORY_LIMIT = 80;
+  const SNAP_PAD = 12;
+
+  const COMPONENTS = {
+    buton: { name: "Buton", symbol: "sym-buton", size: 76, group: "devices" },
+    zil: { name: "Zil", symbol: "sym-zil", size: 80, group: "devices" },
+    anahtar: { name: "Adi anahtar", symbol: "sym-anahtar", size: 76, group: "devices" },
+    komitator: { name: "Komütatör anahtar", symbol: "sym-anahtar", size: 76, group: "devices" },
+    vaviyen: { name: "Vaviyen anahtar", symbol: "sym-anahtar", size: 76, group: "devices" },
+    lamba: { name: "Lamba", symbol: "sym-lamba", size: 80, group: "devices" },
+    kapi: { name: "Kapı otomatiği", symbol: "sym-kapi", size: 76, group: "devices" },
+    priz: { name: "Priz", symbol: "sym-priz", size: 78, group: "devices" },
+    buat: { name: "Buat", symbol: "sym-buat", size: 96, group: "connection" },
+    kasa: { name: "Kasa", symbol: "sym-kasa", size: 80, group: "connection" },
+    enerji: { name: "Enerji girişi", symbol: "sym-enerji", size: 68, group: "connection" },
+    ek: { name: "Ek noktası", boardLabel: "Ek", symbol: "sym-ek", size: 30, group: "connection" }
+  };
+
+  const DEVICE_KINDS = ["buton", "zil", "anahtar", "komitator", "vaviyen", "lamba", "kapi", "priz"];
+  const CONNECTION_KINDS = ["buat", "kasa", "enerji", "ek"];
+
+  /* Elemanların kablo bağlantı noktaları; x/y, ikon kutusuna göre 0-1 arasıdır. */
+  const TERMINAL_LAYOUTS = {
+    buton: [
+      { id: "sol", label: "Sol", x: 0.05, y: 0.5 },
+      { id: "sag", label: "Sağ", x: 0.95, y: 0.5 }
+    ],
+    zil: [
+      { id: "sol", label: "Sol", x: 0.05, y: 0.5 },
+      { id: "sag", label: "Sağ", x: 0.95, y: 0.5 }
+    ],
+    anahtar: [
+      { id: "sol", label: "Sol", x: 0.05, y: 0.5 },
+      { id: "sag", label: "Sağ", x: 0.95, y: 0.5 }
+    ],
+    komitator: [
+      { id: "sol", label: "Ortak (L)", x: 0.05, y: 0.5 },
+      { id: "sag", label: "1", x: 0.95, y: 0.5 },
+      { id: "alt", label: "2", x: 0.5, y: 0.95 }
+    ],
+    vaviyen: [
+      { id: "sol", label: "Ortak (L)", x: 0.05, y: 0.5 },
+      { id: "sag", label: "1", x: 0.95, y: 0.5 },
+      { id: "alt", label: "2", x: 0.5, y: 0.95 }
+    ],
+    lamba: [
+      { id: "sol", label: "Sol", x: 0.05, y: 0.5 },
+      { id: "sag", label: "Sağ", x: 0.95, y: 0.5 }
+    ],
+    kapi: [
+      { id: "sol", label: "Sol", x: 0.05, y: 0.5 },
+      { id: "sag", label: "Sağ", x: 0.95, y: 0.5 }
+    ],
+    priz: [
+      { id: "sol", label: "Sol", x: 0.05, y: 0.5 },
+      { id: "sag", label: "Sağ", x: 0.95, y: 0.5 },
+      { id: "alt", label: "Alt", x: 0.5, y: 0.95 }
+    ],
+    buat: [
+      { id: "ust", label: "Üst", x: 0.5, y: 0.05 },
+      { id: "sag", label: "Sağ", x: 0.95, y: 0.5 },
+      { id: "alt", label: "Alt", x: 0.5, y: 0.95 },
+      { id: "sol", label: "Sol", x: 0.05, y: 0.5 }
+    ],
+    kasa: [
+      { id: "sol", label: "Sol", x: 0.05, y: 0.5 },
+      { id: "sag", label: "Sağ", x: 0.95, y: 0.5 }
+    ],
+    enerji: [
+      { id: "sol", label: "Faz (L)", x: 0.05, y: 0.5 },
+      { id: "sag", label: "Nötr (N)", x: 0.95, y: 0.5 },
+      { id: "alt", label: "Toprak (PE)", x: 0.5, y: 0.95 }
+    ],
+    ek: []
+  };
+
+  const TERMINAL_SNAP = 26;
+  const INTERSECTION_SNAP = 48;
+
+  const COLORS = {
+    brown: { name: "Kahverengi", role: "Faz", code: "L", value: "#5f341d" },
+    black: { name: "Siyah", role: "Serbest", code: "—", value: "#24231f" },
+    blue: { name: "Mavi", role: "Nötr", code: "N", value: "#2a6dca" },
+    pe: {
+      name: "Sarı-yeşil",
+      role: "Toprak",
+      code: "PE",
+      value: "#d8d63a",
+      pattern: "#48a64b",
+      gradient: "linear-gradient(135deg, #d8d63a 0 46%, #48a64b 46% 100%)"
+    },
+    red: { name: "Kırmızı", role: "Serbest", code: "—", value: "#d34b3a" },
+    gray: { name: "Gri", role: "Serbest", code: "—", value: "#7f7b73" },
+    orange: { name: "Turuncu", role: "Serbest", code: "—", value: "#dd8730" },
+    white: { name: "Beyaz", role: "Serbest", code: "—", value: "#e9e1d0" }
+  };
+
+  const COLOR_ORDER = ["brown", "black", "blue", "pe", "red", "gray", "orange", "white"];
+  const DEFAULT_SETTINGS = { tool: "wire", color: "brown", width: 5 };
+
+  /* Pano fotoğrafındaki fiziksel deliklerin konumları. */
+  const HOLES = [
+    { x: 349, y: 54, r: 36 },
+    { x: 343, y: 326, r: 33 },
+    { x: 346, y: 556, r: 32 },
+    { x: 139, y: 207, r: 28 },
+    { x: 244, y: 212, r: 28 },
+    { x: 448, y: 213, r: 28 },
+    { x: 551, y: 209, r: 28 },
+    { x: 162, y: 464, r: 27 },
+    { x: 262, y: 462, r: 27 },
+    { x: 441, y: 462, r: 27 },
+    { x: 535, y: 461, r: 27 },
+    { x: 116, y: 19, r: 10 },
+    { x: 571, y: 15, r: 10 },
+    { x: 153, y: 328, r: 9 },
+    { x: 539, y: 303, r: 9 },
+    { x: 175, y: 570, r: 9 },
+    { x: 533, y: 565, r: 9 },
+    { x: 349, y: 688, r: 9 },
+    { x: 352, y: 719, r: 10 }
+  ];
+
+  const dom = {};
+  let state = null;
+  let settings = { ...DEFAULT_SETTINGS };
+  let selectedId = null;
+  let selectedWireId = null;
+  let armedKind = null;
+  let initialSource = "new";
+  let history = [];
+  let historyIndex = 0;
+  let activeWire = null;
+  let activeWireBefore = null;
+  let activeWirePointerId = null;
+  let activeWireStartTerminal = null;
+  let activeWirePinned = false;
+  let wireRenderFrame = 0;
+  let widthEditBefore = null;
+  let simulating = false;
+  const switchPositions = new Map();
+  let pressedButtonId = null;
+  let taskProgress = { selected: "", done: [] };
+  let checkedSnapshot = null;
+  let deviceDrag = null;
+  let paletteDrag = null;
+  let toastTimer = 0;
+  let saveTimer = 0;
+  let suppressPaletteClickUntil = 0;
+  let fitFrame = 0;
+  let intersectionCache = null;
+
+  // Betik gövdenin sonunda; DOM hazır olduğu için ilk boyamadan önce kurulum yapılır.
+  init();
+
+  function init() {
+    cacheDom();
+    buildPalette();
+    buildSwatches();
+    bindUi();
+    buildTasks();
+    loadInitialState();
+    dom.restoreBtn.hidden = !readStorage(PREVIOUS_KEY);
+
+    setProjectNameInUi();
+    syncSettingsUi();
+    renderAll();
+    resetHistory();
+    updateHistoryUi();
+    fitBoard();
+
+    requestAnimationFrame(() => {
+      fitBoard();
+      if (initialSource === "new") {
+        setSaveState("idle", "Yeni taslak");
+      } else {
+        setSaveState("saved", "Örnek düzen");
+      }
+    });
+
+    if ("ResizeObserver" in window) {
+      const stageObserver = new ResizeObserver(scheduleFit);
+      stageObserver.observe(dom.stageBody);
+      const previewObserver = new ResizeObserver(() => renderPreview());
+      previewObserver.observe(dom.wirePreview);
+    } else {
+      window.addEventListener("resize", scheduleFit);
+    }
+
+    window.addEventListener("beforeunload", () => {
+      if (saveTimer) writeStorage();
+    });
+
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => layoutLabels());
+    }
+  }
+
+  function cacheDom() {
+    [
+      "projectName", "saveState", "saveText", "undoBtn", "redoBtn", "loadBtn", "saveBtn",
+      "fileInput", "devicesPalette", "connectionPalette", "wireTool", "selectTool", "stageMeta",
+      "stageBody", "boardShell", "board", "wireLayer", "snapHint", "componentLayer",
+      "placementBanner", "placementName", "colorName", "widthRange", "widthValue",
+      "swatchGrid", "wirePreview", "previewCanvas", "selectionSection", "selectionDivider", "selectionHint",
+      "boardEmpty", "scopeNote", "scopeNoteText", "selectionIcon", "selectionName", "deleteSelected",
+      "demoBtn", "restoreBtn", "clearBtn", "toast", "powerBtn", "powerText", "simSection", "simList",
+      "taskCount", "taskSelect", "taskDetail", "taskText", "taskParts", "taskCheck", "taskResult",
+      "paletteGhost", "paletteScroll"
+    ].forEach((id) => {
+      dom[id] = document.getElementById(id);
+    });
+  }
+
+  /* ---------- Başlangıç verisi ---------- */
+
+  function blankState() {
+    return { name: "Yeni pano", components: [], wires: [] };
+  }
+
+  function createDemoState() {
+    const components = [
+      { id: uid(), kind: "enerji", x: 349, y: 688 },
+      { id: uid(), kind: "buat", x: 346, y: 556 },
+      { id: uid(), kind: "anahtar", x: 262, y: 462 },
+      { id: uid(), kind: "lamba", x: 441, y: 462 }
+    ];
+
+    // Kablo başı ve sonu bileşen merkezine değil, bağlantı uçlarına oturur.
+    const [enerji, buat, anahtar, lamba] = components;
+    const link = (start, end, via, color) => {
+      const anchors = [start, end].map(([component, terminalId]) => {
+        const terminal = terminalPoint(component, terminalId);
+        return [terminal.x, terminal.y];
+      });
+      const wire = smoothWire([anchors[0], ...via, anchors[1]], color, 5);
+      wire.from = { componentId: start[0].id, terminalId: start[1] };
+      wire.to = { componentId: end[0].id, terminalId: end[1] };
+      return wire;
+    };
+
+    const wires = [
+      // Faz: enerji L -> buat -> anahtar
+      link([enerji, "sol"], [buat, "alt"], [[316, 642]], "brown"),
+      link([buat, "alt"], [anahtar, "sol"], [[292, 592], [246, 540], [218, 494]], "brown"),
+      // Anahtarlanmış faz: anahtar -> lamba
+      link([anahtar, "sag"], [lamba, "sol"], [[326, 432], [374, 436]], "black"),
+      // Nötr: lamba -> enerji N
+      link([lamba, "sag"], [enerji, "sag"], [[494, 510], [456, 590], [414, 654]], "blue")
+    ];
+
+    return { name: "Örnek aydınlatma", components, wires };
+  }
+
+  function smoothWire(anchors, color, width) {
+    return { id: uid(), color, width, points: catmullRom(anchors, 10) };
+  }
+
+  // Açılışta pano boş gelir; önceki çalışma ayrı anahtarda saklanır.
+  function loadInitialState() {
+    const stored = readStorage(STORAGE_KEY);
+    if (stored && (stored.state.components.length || stored.state.wires.length)) {
+      try {
+        localStorage.setItem(PREVIOUS_KEY, localStorage.getItem(STORAGE_KEY));
+      } catch (error) {
+        /* Yedeklenemezse asıl kayıt ilk değişikliğe kadar yerinde kalır. */
+      }
+    }
+
+    settings = { ...DEFAULT_SETTINGS };
+    if (new URLSearchParams(window.location.search).has("demo")) {
+      state = createDemoState();
+      initialSource = "demo";
+      return;
+    }
+    state = blankState();
+  }
+
+  function readStorage(key) {
+    try {
+      const raw = localStorage.getItem(key);
+      if (!raw) return null;
+      return normalizePayload(JSON.parse(raw));
+    } catch (error) {
+      return null;
+    }
+  }
+
+  function restorePrevious() {
+    const previous = readStorage(PREVIOUS_KEY);
+    if (!previous) {
+      toast("Getirilecek bir çalışma yok.");
+      return;
+    }
+    cancelPlacement();
+    cancelPointerGestures();
+    const before = snapshot();
+    state.name = previous.state.name;
+    state.components = previous.state.components;
+    state.wires = previous.state.wires;
+    selectedId = null;
+    selectedWireId = null;
+    setProjectNameInUi();
+    commit(before);
+    renderAll();
+    toast("Son çalışma getirildi. Geri alabilirsin.");
+  }
+
+  // Görev seçiliyken hazır çözüm yüklenemez.
+  function updateDemoUi() {
+    const task = currentTask();
+    dom.demoBtn.disabled = simulating || Boolean(task);
+    dom.demoBtn.title = task ? "Görev seçiliyken kapalıdır." : "";
+  }
+
+  function writeStorage() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(buildPayload()));
+      return true;
+    } catch (error) {
+      return false;
+    }
+  }
+
+  function buildPayload() {
+    return {
+      app: "pano-atolyesi",
+      version: 1,
+      project: {
+        name: state.name,
+        components: state.components,
+        wires: state.wires
+      },
+      settings: {
+        tool: settings.tool,
+        color: settings.color,
+        width: settings.width
+      }
+    };
+  }
+
+  function normalizePayload(raw) {
+    if (!raw || typeof raw !== "object") throw new Error("Geçersiz pano verisi");
+    const project = raw.project && typeof raw.project === "object" ? raw.project : raw;
+    const hasProjectArrays = Boolean(
+      (raw.project && typeof raw.project === "object" &&
+        (Array.isArray(raw.project.components) || Array.isArray(raw.project.wires))) ||
+      Array.isArray(raw.components) || Array.isArray(raw.wires)
+    );
+    if (!hasProjectArrays) throw new Error("Geçersiz pano verisi");
+
+    const name = typeof project.name === "string" && project.name.trim()
+      ? project.name.trim().slice(0, 64)
+      : "Yeni pano";
+
+    const rawComponents = Array.isArray(project.components) ? project.components : [];
+    const rawWires = Array.isArray(project.wires) ? project.wires : [];
+    const usedIds = new Set();
+
+    const components = [];
+    rawComponents.forEach((component) => {
+      if (!component || !COMPONENTS[component.kind]) return;
+      const x = Number(component.x);
+      const y = Number(component.y);
+      if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+      let id = typeof component.id === "string" && component.id ? component.id : uid();
+      if (usedIds.has(id)) id = uid();
+      usedIds.add(id);
+      components.push({
+        id,
+        kind: component.kind,
+        x: clamp(x, 0, BOARD_W),
+        y: clamp(y, 0, BOARD_H)
+      });
+    });
+
+    const wires = [];
+    rawWires.forEach((wire) => {
+      if (!wire || !Array.isArray(wire.points)) return;
+      const points = wire.points
+        .map((point) => {
+          if (Array.isArray(point)) return [Number(point[0]), Number(point[1])];
+          if (point && typeof point === "object") return [Number(point.x), Number(point.y)];
+          return [NaN, NaN];
+        })
+        .filter((point) => Number.isFinite(point[0]) && Number.isFinite(point[1]))
+        .map((point) => [clamp(point[0], 0, BOARD_W), clamp(point[1], 0, BOARD_H)]);
+
+      if (points.length < 2) return;
+
+      let id = typeof wire.id === "string" && wire.id ? wire.id : uid();
+      if (usedIds.has(id)) id = uid();
+      usedIds.add(id);
+
+      wires.push({
+        id,
+        color: COLORS[wire.color] ? wire.color : "brown",
+        width: clamp(Math.round(Number(wire.width) || 5), 1, 12),
+        points,
+        from: normalizeLink(wire.from, points[0], components),
+        to: normalizeLink(wire.to, points[points.length - 1], components)
+      });
+    });
+
+    const rawSettings = raw.settings && typeof raw.settings === "object" ? raw.settings : {};
+    const normalizedSettings = {
+      tool: rawSettings.tool === "select" ? "select" : "wire",
+      color: COLORS[rawSettings.color] ? rawSettings.color : "brown",
+      width: clamp(Math.round(Number(rawSettings.width) || 5), 1, 12)
+    };
+
+    return {
+      state: { name, components, wires },
+      settings: normalizedSettings
+    };
+  }
+
+  // link === undefined: bağlantı bilgisi olmayan eski kayıt. null: bilerek boşta.
+  function normalizeLink(link, point, components) {
+    if (link === undefined) {
+      const near = nearestTerminal(point[0], point[1], null, components);
+      return near && near.distance <= 1.5 ? linkTo(near) : null;
+    }
+    if (!link) return null;
+    const component = components.find((item) => item.id === link.componentId);
+    return component && terminalPoint(component, link.terminalId)
+      ? { componentId: component.id, terminalId: link.terminalId }
+      : null;
+  }
+
+  function linkTo(terminal) {
+    return { componentId: terminal.componentId, terminalId: terminal.id };
+  }
+
+  /* ---------- Arayüz kurulumu ---------- */
+
+  function buildPalette() {
+    DEVICE_KINDS.forEach((kind) => dom.devicesPalette.appendChild(createPaletteItem(kind)));
+    CONNECTION_KINDS.forEach((kind) => dom.connectionPalette.appendChild(createPaletteItem(kind)));
+  }
+
+  function createPaletteItem(kind) {
+    const meta = COMPONENTS[kind];
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "palette-item";
+    button.dataset.kind = kind;
+    button.title = `${meta.name} — sürükle veya tıklayıp panoya yerleştir`;
+    button.setAttribute("aria-label", `${meta.name} ekle`);
+    button.innerHTML = `
+      <span class="palette-art" aria-hidden="true">
+        <svg viewBox="0 0 120 120" focusable="false"><use href="#${meta.symbol}"></use></svg>
+      </span>
+      <span class="palette-name">${meta.name}</span>
+    `;
+    button.addEventListener("pointerdown", (event) => onPalettePointerDown(event, kind));
+    button.addEventListener("click", (event) => {
+      if (event.detail !== 0 && Date.now() < suppressPaletteClickUntil) {
+        suppressPaletteClickUntil = 0;
+        return;
+      }
+      togglePlacement(kind);
+    });
+    return button;
+  }
+
+  function buildSwatches() {
+    COLOR_ORDER.forEach((colorId) => {
+      const color = COLORS[colorId];
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "swatch";
+      button.dataset.color = colorId;
+      button.style.setProperty("--swatch", color.gradient || color.value);
+      button.title = `${color.name} · ${color.role}`;
+      button.setAttribute("aria-label", `${color.name}, ${color.role}`);
+      button.setAttribute("aria-pressed", "false");
+      const roleText = color.code === "—" ? color.role : `${color.code} · ${color.role}`;
+      button.innerHTML = `
+        <span class="swatch-dot" aria-hidden="true"></span>
+        <span class="swatch-copy">
+          <span class="swatch-name">${color.name}</span>
+          <span class="swatch-role">${roleText}</span>
+        </span>
+      `;
+      button.addEventListener("click", () => setColor(colorId));
+      dom.swatchGrid.appendChild(button);
+    });
+  }
+
+  function bindUi() {
+    dom.wireTool.addEventListener("click", () => setTool("wire"));
+    dom.selectTool.addEventListener("click", () => setTool("select"));
+    dom.undoBtn.addEventListener("click", undo);
+    dom.redoBtn.addEventListener("click", redo);
+    dom.loadBtn.addEventListener("click", () => dom.fileInput.click());
+    dom.saveBtn.addEventListener("click", downloadProject);
+    dom.fileInput.addEventListener("change", onFileSelected);
+    dom.deleteSelected.addEventListener("click", deleteSelected);
+    dom.clearBtn.addEventListener("click", clearBoard);
+    dom.demoBtn.addEventListener("click", loadDemo);
+    dom.restoreBtn.addEventListener("click", restorePrevious);
+    dom.widthRange.addEventListener("input", (event) => setWidth(event.target.value));
+    ["change", "pointerup", "pointercancel", "blur"].forEach((type) => {
+      dom.widthRange.addEventListener(type, commitWidthEdit);
+    });
+    dom.projectName.addEventListener("input", onProjectNameInput);
+    dom.projectName.addEventListener("blur", normalizeProjectName);
+    dom.projectName.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        dom.projectName.blur();
+      }
+    });
+
+    dom.powerBtn.addEventListener("click", () => setSimulating(!simulating));
+    dom.componentLayer.addEventListener("click", onSimClick);
+    dom.componentLayer.addEventListener("pointerdown", onSimPointerDown);
+    dom.componentLayer.addEventListener("keydown", onSimButtonKey);
+    dom.componentLayer.addEventListener("keyup", onSimButtonKey);
+    window.addEventListener("pointerup", releaseButton);
+    window.addEventListener("pointercancel", releaseButton);
+    window.addEventListener("blur", releaseButton);
+    dom.board.addEventListener("pointerdown", onBoardPointerDown);
+    dom.board.addEventListener("pointermove", onBoardPointerMove);
+    dom.board.addEventListener("pointerleave", () => dom.board.classList.remove("wire-hover"));
+    document.addEventListener("pointerdown", onDocumentPointerDown, true);
+    document.addEventListener("keydown", onKeyDown);
+    window.addEventListener("blur", cancelPointerGestures);
+  }
+
+  /* ---------- Proje adı ve ayarlar ---------- */
+
+  function onProjectNameInput() {
+    const value = dom.projectName.value.trim();
+    state.name = value || "Yeni pano";
+    updateTitle();
+    scheduleAutosave();
+  }
+
+  function normalizeProjectName() {
+    const value = dom.projectName.value.trim();
+    state.name = value || "Yeni pano";
+    dom.projectName.value = state.name;
+    updateTitle();
+    scheduleAutosave();
+  }
+
+  function setProjectNameInUi() {
+    dom.projectName.value = state.name;
+    updateTitle();
+  }
+
+  function updateTitle() {
+    document.title = `${state.name || "Yeni pano"} — Pano Atölyesi`;
+  }
+
+  function setTool(tool) {
+    if (tool !== "wire" && tool !== "select") return;
+    if (settings.tool === tool) {
+      updateToolUi();
+      return;
+    }
+    settings.tool = tool;
+    if (activeWirePinned) cancelActiveWire();
+    if (tool === "wire") setSelected(null);
+    dom.board.classList.remove("wire-hover");
+    cancelPlacement();
+    updateToolUi();
+    persistSilently();
+  }
+
+  function updateToolUi() {
+    dom.wireTool.setAttribute("aria-pressed", String(settings.tool === "wire"));
+    dom.selectTool.setAttribute("aria-pressed", String(settings.tool === "select"));
+    dom.board.dataset.tool = settings.tool;
+  }
+
+  function setColor(colorId) {
+    if (!COLORS[colorId]) return;
+    const wire = getSelectedWire();
+    const before = wire ? snapshot() : null;
+    settings.color = colorId;
+    if (wire) wire.color = colorId;
+    renderColorUi();
+    renderPreview();
+    if (wire) {
+      const changed = commit(before);
+      if (changed) renderAll(); else updateSelectionUi();
+    } else {
+      persistSilently();
+    }
+  }
+
+  function renderColorUi() {
+    const color = COLORS[settings.color];
+    dom.swatchGrid.querySelectorAll(".swatch").forEach((button) => {
+      button.setAttribute("aria-pressed", String(button.dataset.color === settings.color));
+    });
+    dom.colorName.textContent = color.name;
+  }
+
+  function setWidth(value) {
+    const next = clamp(Math.round(Number(value) || 5), 1, 12);
+    if (settings.width === next) {
+      renderWidthUi();
+      return;
+    }
+    const wire = getSelectedWire();
+    if (wire && widthEditBefore === null) widthEditBefore = snapshot();
+    settings.width = next;
+    if (wire) wire.width = next;
+    renderWidthUi();
+    if (wire) {
+      renderWires();
+      updateSelectionUi();
+    } else {
+      persistSilently();
+    }
+  }
+
+  // Sürgü bırakılınca, sürükleme boyunca yapılan değişiklik tek kayıt olur.
+  function commitWidthEdit() {
+    if (widthEditBefore === null) return;
+    const before = widthEditBefore;
+    widthEditBefore = null;
+    if (commit(before)) renderAll();
+  }
+
+  function renderWidthUi() {
+    dom.widthRange.value = String(settings.width);
+    dom.widthValue.textContent = `${settings.width} px`;
+    const fill = ((settings.width - 1) / 11) * 100;
+    dom.widthRange.style.setProperty("--fill", `${fill}%`);
+    renderPreview();
+  }
+
+  function syncSettingsUi() {
+    updateToolUi();
+    renderColorUi();
+    renderWidthUi();
+  }
+
+  function persistSilently() {
+    writeStorage();
+  }
+
+  function scheduleAutosave() {
+    setSaveState("saving", "Kaydediliyor…");
+    window.clearTimeout(saveTimer);
+    saveTimer = window.setTimeout(() => {
+      saveTimer = 0;
+      if (writeStorage()) {
+        setSaveState("saved", "Taslak kaydedildi");
+      } else {
+        setSaveState("error", "Kayıt yapılamadı");
+      }
+    }, 320);
+  }
+
+  function setSaveState(stateName, text) {
+    dom.saveState.dataset.state = stateName;
+    dom.saveText.textContent = text;
+  }
+
+  /* ---------- Eleman yerleştirme ---------- */
+
+  function togglePlacement(kind) {
+    if (armedKind === kind) {
+      cancelPlacement();
+      return;
+    }
+    armPlacement(kind);
+  }
+
+  function armPlacement(kind) {
+    if (!COMPONENTS[kind]) return;
+    armedKind = kind;
+    document.querySelectorAll(".palette-item").forEach((item) => {
+      item.classList.toggle("active", item.dataset.kind === kind);
+    });
+    dom.placementName.textContent = COMPONENTS[kind].name;
+    dom.placementBanner.hidden = false;
+    dom.board.classList.add("placing");
+    dom.stageBody.classList.add("has-placement");
+    updateEmptyHint();
+  }
+
+  function cancelPlacement() {
+    if (!armedKind) return;
+    armedKind = null;
+    document.querySelectorAll(".palette-item.active").forEach((item) => item.classList.remove("active"));
+    dom.placementBanner.hidden = true;
+    dom.board.classList.remove("placing");
+    dom.stageBody.classList.remove("has-placement");
+    hideSnap();
+    updateEmptyHint();
+  }
+
+  function onBoardPointerDown(event) {
+    if (simulating) return;
+    if (event.button !== undefined && event.button !== 0 && event.pointerType === "mouse") return;
+    if (activeWirePinned) {
+      event.preventDefault();
+      finishPinnedWire(event);
+      return;
+    }
+    if (activeWire || deviceDrag || paletteDrag) return;
+
+    const terminalElement = event.target.closest ? event.target.closest(".terminal") : null;
+    if (terminalElement) {
+      startWireFromTerminal(event, terminalElement);
+      return;
+    }
+
+    if (armedKind) {
+      event.preventDefault();
+      const point = pointFromEvent(event);
+      placeArmed(point.x, point.y);
+      return;
+    }
+
+    if (settings.tool === "wire") {
+      startWire(event);
+      return;
+    }
+
+    const device = event.target.closest ? event.target.closest(".device") : null;
+    if (device) {
+      const component = state.components.find((item) => item.id === device.dataset.id);
+      if (!component) return;
+      event.preventDefault();
+      setSelected(component.id);
+      startDeviceDrag(event, component, device);
+    } else {
+      const point = pointFromEvent(event);
+      const wire = hitTestWire(point.x, point.y);
+      if (wire) setSelectedWire(wire.id);
+      else setSelected(null);
+    }
+  }
+
+  function onDocumentPointerDown(event) {
+    if (!activeWirePinned) return;
+    if (event.target.closest && event.target.closest("#board")) return;
+    cancelActiveWire();
+  }
+
+  function onBoardPointerMove(event) {
+    if (simulating || settings.tool !== "select" || activeWire || deviceDrag || paletteDrag) {
+      dom.board.classList.remove("wire-hover");
+      return;
+    }
+    if (event.target.closest && event.target.closest(".device")) {
+      dom.board.classList.remove("wire-hover");
+      return;
+    }
+    const point = pointFromEvent(event);
+    const wire = hitTestWire(point.x, point.y);
+    dom.board.classList.toggle("wire-hover", Boolean(wire));
+  }
+
+  function startWireFromTerminal(event, terminalElement) {
+    const deviceElement = terminalElement.closest(".device");
+    if (!deviceElement) return;
+    const component = state.components.find((item) => item.id === deviceElement.dataset.id);
+    if (!component) return;
+    const terminal = terminalPoint(component, terminalElement.dataset.terminal);
+    if (!terminal) return;
+
+    event.preventDefault();
+    cancelPlacement();
+    if (settings.tool !== "wire") setTool("wire");
+    setSelected(null);
+    startWire(event, terminal, { componentId: component.id, terminalId: terminal.id });
+  }
+
+  function placeArmed(x, y) {
+    const kind = armedKind;
+    if (!kind) return;
+
+    const before = snapshot();
+    const component = createComponent(kind, x, y);
+    state.components.push(component);
+    cancelPlacement();
+
+    selectedWireId = null;
+    if (settings.tool === "select") selectedId = component.id;
+    commit(before);
+    renderAll();
+
+    const element = dom.componentLayer.querySelector(`[data-id="${cssEscape(component.id)}"]`);
+    if (element) {
+      element.classList.add("just-added");
+      element.addEventListener("animationend", () => element.classList.remove("just-added"), { once: true });
+    }
+  }
+
+  function createComponent(kind, x, y) {
+    const snap = findSnap(kind, x, y);
+    return {
+      id: uid(),
+      kind,
+      x: snap ? snap.x : clamp(x, 0, BOARD_W),
+      y: snap ? snap.y : clamp(y, 0, BOARD_H)
+    };
+  }
+
+  function addComponentAt(kind, x, y) {
+    const before = snapshot();
+    const component = createComponent(kind, x, y);
+    state.components.push(component);
+
+    selectedWireId = null;
+    if (settings.tool === "select") selectedId = component.id;
+    commit(before);
+    renderAll();
+
+    const element = dom.componentLayer.querySelector(`[data-id="${cssEscape(component.id)}"]`);
+    if (element) {
+      element.classList.add("just-added");
+      element.addEventListener("animationend", () => element.classList.remove("just-added"), { once: true });
+    }
+  }
+
+  function findSnap(kind, x, y) {
+    if (kind === "ek") {
+      const intersection = findNearestIntersection(x, y);
+      return intersection
+        ? { x: intersection.x, y: intersection.y, hole: { x: intersection.x, y: intersection.y, r: 15 }, distance: intersection.distance }
+        : null;
+    }
+
+    let best = null;
+    HOLES.forEach((hole) => {
+      const distance = Math.hypot(x - hole.x, y - hole.y);
+      if (distance <= hole.r + SNAP_PAD && (!best || distance < best.distance)) {
+        best = { x: hole.x, y: hole.y, hole, distance };
+      }
+    });
+    return best;
+  }
+
+  function terminalPoints(component) {
+    const layout = TERMINAL_LAYOUTS[component.kind] || [];
+    const size = COMPONENTS[component.kind].size;
+    return layout.map((terminal) => ({
+      id: terminal.id,
+      label: terminal.label,
+      x: component.x + (terminal.x - 0.5) * size,
+      y: component.y + (terminal.y - 0.5) * size
+    }));
+  }
+
+  function terminalPoint(component, terminalId) {
+    return terminalPoints(component).find((terminal) => terminal.id === terminalId) || null;
+  }
+
+  function nearestTerminal(x, y, excluded = null, components = state.components) {
+    let best = null;
+    components.forEach((component) => {
+      terminalPoints(component).forEach((terminal) => {
+        if (
+          excluded &&
+          excluded.componentId === component.id &&
+          excluded.terminalId === terminal.id
+        ) return;
+        const distance = Math.hypot(x - terminal.x, y - terminal.y);
+        if (distance <= TERMINAL_SNAP && (!best || distance < best.distance)) {
+          best = { ...terminal, componentId: component.id, distance };
+        }
+      });
+    });
+    return best;
+  }
+
+  function getWireIntersections() {
+    if (intersectionCache) return intersectionCache;
+    const intersections = [];
+    for (let first = 0; first < state.wires.length; first += 1) {
+      const wireA = state.wires[first];
+      for (let second = first + 1; second < state.wires.length; second += 1) {
+        const wireB = state.wires[second];
+        for (let a = 0; a < wireA.points.length - 1; a += 1) {
+          for (let b = 0; b < wireB.points.length - 1; b += 1) {
+            const hit = segmentIntersection(
+              wireA.points[a],
+              wireA.points[a + 1],
+              wireB.points[b],
+              wireB.points[b + 1]
+            );
+            if (hit) intersections.push({ x: hit[0], y: hit[1] });
+          }
+        }
+      }
+    }
+    intersectionCache = intersections;
+    return intersections;
+  }
+
+  function findNearestIntersection(x, y) {
+    let best = null;
+    getWireIntersections().forEach((intersection) => {
+      const distance = Math.hypot(x - intersection.x, y - intersection.y);
+      if (distance <= INTERSECTION_SNAP && (!best || distance < best.distance)) {
+        best = { x: intersection.x, y: intersection.y, distance };
+      }
+    });
+    return best;
+  }
+
+  function segmentIntersection(a, b, c, d) {
+    const rx = b[0] - a[0];
+    const ry = b[1] - a[1];
+    const sx = d[0] - c[0];
+    const sy = d[1] - c[1];
+    const denominator = rx * sy - ry * sx;
+    if (Math.abs(denominator) < 0.00001) return null;
+
+    const t = ((c[0] - a[0]) * sy - (c[1] - a[1]) * sx) / denominator;
+    const u = ((c[0] - a[0]) * ry - (c[1] - a[1]) * rx) / denominator;
+    if (t < 0 || t > 1 || u < 0 || u > 1) return null;
+    return [a[0] + t * rx, a[1] + t * ry];
+  }
+
+  function hitTestWire(x, y) {
+    let best = null;
+    state.wires.forEach((wire) => {
+      const tolerance = Math.max(5, wire.width / 2 + 3.5);
+      const distance = distanceToPolyline(x, y, wire.points);
+      if (distance <= tolerance && (!best || distance < best.distance)) {
+        best = { wire, distance };
+      }
+    });
+    return best ? best.wire : null;
+  }
+
+  function distanceToPolyline(x, y, points) {
+    let closest = Infinity;
+    for (let index = 0; index < points.length - 1; index += 1) {
+      const distance = distanceToSegment(x, y, points[index], points[index + 1]);
+      if (distance < closest) closest = distance;
+    }
+    return closest;
+  }
+
+  function distanceToSegment(x, y, a, b) {
+    const dx = b[0] - a[0];
+    const dy = b[1] - a[1];
+    const lengthSquared = dx * dx + dy * dy;
+    if (!lengthSquared) return Math.hypot(x - a[0], y - a[1]);
+    const t = clamp(((x - a[0]) * dx + (y - a[1]) * dy) / lengthSquared, 0, 1);
+    return Math.hypot(x - (a[0] + t * dx), y - (a[1] + t * dy));
+  }
+
+  /* ---------- Palet sürükleme ---------- */
+
+  function onPalettePointerDown(event, kind) {
+    if (event.button !== undefined && event.button !== 0 && event.pointerType === "mouse") return;
+    if (paletteDrag || activeWire || deviceDrag) return;
+    // Dokunmatikte palet yatay kaydırılabilir kalır; eleman tıklanarak yerleştirilir.
+    if (event.pointerType === "touch") return;
+    event.preventDefault();
+
+    paletteDrag = {
+      kind,
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      moved: false,
+      ghostVisible: false
+    };
+
+    window.addEventListener("pointermove", onPalettePointerMove);
+    window.addEventListener("pointerup", onPalettePointerUp);
+    window.addEventListener("pointercancel", onPalettePointerUp);
+  }
+
+  function onPalettePointerMove(event) {
+    if (!paletteDrag || event.pointerId !== paletteDrag.pointerId) return;
+    const dx = event.clientX - paletteDrag.startX;
+    const dy = event.clientY - paletteDrag.startY;
+
+    if (!paletteDrag.moved && Math.hypot(dx, dy) > 5) {
+      paletteDrag.moved = true;
+      cancelPlacement();
+      updateEmptyHint();
+      dom.paletteGhost.hidden = false;
+      const meta = COMPONENTS[paletteDrag.kind];
+      dom.paletteGhost.innerHTML = `
+        <svg viewBox="0 0 120 120" aria-hidden="true" focusable="false"><use href="#${meta.symbol}"></use></svg>
+        <span>${meta.name}</span>
+      `;
+    }
+
+    if (!paletteDrag.moved) return;
+    paletteDrag.ghostVisible = true;
+    dom.paletteGhost.hidden = false;
+    dom.paletteGhost.style.left = `${event.clientX}px`;
+    dom.paletteGhost.style.top = `${event.clientY}px`;
+
+    const point = pointInsideBoard(event);
+    if (point) {
+      dom.board.classList.add("drop-hover");
+      const snap = findSnap(paletteDrag.kind, point.x, point.y);
+      if (snap) showSnap(snap.hole); else hideSnap();
+    } else {
+      dom.board.classList.remove("drop-hover");
+      hideSnap();
+    }
+  }
+
+  function onPalettePointerUp(event) {
+    if (!paletteDrag || event.pointerId !== paletteDrag.pointerId) return;
+    const drag = paletteDrag;
+    paletteDrag = null;
+
+    window.removeEventListener("pointermove", onPalettePointerMove);
+    window.removeEventListener("pointerup", onPalettePointerUp);
+    window.removeEventListener("pointercancel", onPalettePointerUp);
+
+    dom.paletteGhost.hidden = true;
+    dom.board.classList.remove("drop-hover");
+
+    if (drag.moved) {
+      const point = pointInsideBoard(event);
+      if (point) {
+        addComponentAt(drag.kind, point.x, point.y);
+      }
+      hideSnap();
+    } else {
+      suppressPaletteClickUntil = Date.now() + 450;
+      togglePlacement(drag.kind);
+    }
+    updateEmptyHint();
+  }
+
+  /* ---------- Kablo çizimi ---------- */
+
+  function startWire(event, forcedStart = null, startTerminal = null) {
+    event.preventDefault();
+    if (selectedId || selectedWireId) setSelected(null);
+    let point = clampPoint(forcedStart || pointFromEvent(event));
+    // Uca yakın başlayan serbest çizim de o uca bağlanır.
+    const nearStart = startTerminal ? null : nearestTerminal(point.x, point.y);
+    if (nearStart) point = nearStart;
+    activeWirePointerId = event.pointerId;
+    activeWireBefore = snapshot();
+    activeWireStartTerminal = startTerminal;
+    activeWirePinned = false;
+    activeWire = {
+      id: uid(),
+      color: settings.color,
+      width: settings.width,
+      points: [[round1(point.x), round1(point.y)]],
+      from: startTerminal ? { ...startTerminal } : nearStart ? linkTo(nearStart) : null,
+      to: null
+    };
+
+    try {
+      dom.board.setPointerCapture(event.pointerId);
+    } catch (error) {
+      /* Pointer yakalama desteklenmiyorsa pencere dinleyicileri yeterli. */
+    }
+
+    window.addEventListener("pointermove", onWirePointerMove);
+    window.addEventListener("pointerup", onWirePointerUp);
+    window.addEventListener("pointercancel", onWirePointerUp);
+    renderWires();
+    updateEmptyHint();
+  }
+
+  function onWirePointerMove(event) {
+    if (!activeWire || event.pointerId !== activeWirePointerId) return;
+    event.preventDefault();
+    const point = clampPoint(pointFromEvent(event));
+    const last = activeWire.points[activeWire.points.length - 1];
+    if (Math.hypot(point.x - last[0], point.y - last[1]) < 1.1) return;
+    activeWire.points.push([round1(point.x), round1(point.y)]);
+    scheduleWireRender();
+  }
+
+  function onWirePointerUp(event) {
+    if (!activeWire || event.pointerId !== activeWirePointerId) return;
+    window.removeEventListener("pointermove", onWirePointerMove);
+    window.removeEventListener("pointerup", onWirePointerUp);
+    window.removeEventListener("pointercancel", onWirePointerUp);
+
+    try {
+      dom.board.releasePointerCapture(activeWirePointerId);
+    } catch (error) {
+      /* Pointer zaten serbest bırakılmış olabilir. */
+    }
+
+    if (wireRenderFrame) {
+      cancelAnimationFrame(wireRenderFrame);
+      wireRenderFrame = 0;
+    }
+
+    const finished = activeWire;
+    const before = activeWireBefore;
+    const startTerminal = activeWireStartTerminal;
+
+    if (event.type !== "pointercancel") {
+      applyWireEnd(finished, clampPoint(pointFromEvent(event)));
+    }
+
+    if (finished.points.length > 1 && pathLength(finished.points) > 7) {
+      activeWire = null;
+      activeWireBefore = null;
+      activeWirePointerId = null;
+      activeWireStartTerminal = null;
+      activeWirePinned = false;
+      finishWire(finished, before);
+      return;
+    }
+
+    // Bağlantı noktasına kısa tıklama: kablo, hedef tıklanana kadar fareyi izler.
+    if (event.type !== "pointercancel" && startTerminal) {
+      finished.points = [finished.points[0]];
+      activeWire = finished;
+      activeWirePointerId = null;
+      activeWirePinned = true;
+      window.addEventListener("pointermove", onPinnedWireMove);
+      renderWires();
+      updateEmptyHint();
+      return;
+    }
+
+    activeWire = null;
+    activeWireBefore = null;
+    activeWirePointerId = null;
+    activeWireStartTerminal = null;
+    activeWirePinned = false;
+    renderAll();
+  }
+
+  function applyWireEnd(wire, finalPoint) {
+    const lastPoint = wire.points[wire.points.length - 1];
+    if (Math.hypot(finalPoint.x - lastPoint[0], finalPoint.y - lastPoint[1]) > 0.5) {
+      wire.points.push([round1(finalPoint.x), round1(finalPoint.y)]);
+    }
+    const endSnap = nearestTerminal(finalPoint.x, finalPoint.y, wire.from);
+    wire.to = null;
+    if (endSnap && wire.points.length > 1) {
+      wire.points[wire.points.length - 1] = [round1(endSnap.x), round1(endSnap.y)];
+      wire.to = linkTo(endSnap);
+    }
+  }
+
+  function finishPinnedWire(event) {
+    if (!activeWire || !activeWirePinned) return;
+    window.removeEventListener("pointermove", onPinnedWireMove);
+    const finished = activeWire;
+    const before = activeWireBefore;
+    activeWire = null;
+    activeWireBefore = null;
+    activeWirePointerId = null;
+    activeWireStartTerminal = null;
+    activeWirePinned = false;
+
+    if (event.type !== "pointercancel") {
+      applyWireEnd(finished, clampPoint(pointFromEvent(event)));
+    }
+    finishWire(finished, before);
+  }
+
+  function finishWire(wire, before) {
+    if (wire.points.length > 1 && pathLength(wire.points) > 7) {
+      wire.points = cleanWirePath(wire.points);
+      state.wires.push(wire);
+      selectedId = null;
+      selectedWireId = null;
+      commit(before);
+    }
+    renderAll();
+  }
+
+  function onPinnedWireMove(event) {
+    if (!activeWire || !activeWirePinned) return;
+    const point = pointInsideBoard(event);
+    if (!point) return;
+    const last = activeWire.points[activeWire.points.length - 1];
+    if (Math.hypot(point.x - last[0], point.y - last[1]) < 1.1) return;
+    activeWire.points.push([round1(point.x), round1(point.y)]);
+    scheduleWireRender();
+  }
+
+  function scheduleWireRender() {
+    if (wireRenderFrame) return;
+    wireRenderFrame = requestAnimationFrame(() => {
+      wireRenderFrame = 0;
+      renderWires();
+    });
+  }
+
+  /* ---------- Eleman taşıma ---------- */
+
+  function startDeviceDrag(event, component, element) {
+    const point = clampPoint(pointFromEvent(event));
+    deviceDrag = {
+      id: component.id,
+      component,
+      element,
+      pointerId: event.pointerId,
+      startX: point.x,
+      startY: point.y,
+      originX: component.x,
+      originY: component.y,
+      before: snapshot(),
+      wires: state.wires
+        .filter((wire) => [wire.from, wire.to].some((link) => link && link.componentId === component.id))
+        .map((wire) => ({ wire, points: wire.points })),
+      moved: false
+    };
+
+    element.classList.add("dragging");
+    try {
+      dom.board.setPointerCapture(event.pointerId);
+    } catch (error) {
+      /* Pointer yakalama yoksa pencere dinleyicileri devam eder. */
+    }
+
+    window.addEventListener("pointermove", onDevicePointerMove);
+    window.addEventListener("pointerup", onDevicePointerUp);
+    window.addEventListener("pointercancel", onDevicePointerUp);
+  }
+
+  function onDevicePointerMove(event) {
+    if (!deviceDrag || event.pointerId !== deviceDrag.pointerId) return;
+    event.preventDefault();
+    const point = clampPoint(pointFromEvent(event));
+    let x = deviceDrag.originX + (point.x - deviceDrag.startX);
+    let y = deviceDrag.originY + (point.y - deviceDrag.startY);
+    x = clamp(x, 0, BOARD_W);
+    y = clamp(y, 0, BOARD_H);
+
+    const snap = findSnap(deviceDrag.component.kind, x, y);
+    if (snap) {
+      x = snap.x;
+      y = snap.y;
+      showSnap(snap.hole);
+    } else {
+      hideSnap();
+    }
+
+    deviceDrag.component.x = x;
+    deviceDrag.component.y = y;
+    applyDevicePosition(deviceDrag.element, deviceDrag.component);
+    moveAttachedWires(deviceDrag, x - deviceDrag.originX, y - deviceDrag.originY);
+    deviceDrag.moved = true;
+  }
+
+  // Uç kayması kablo boyunca orantılı dağıtılır; her seferinde ilk şekilden hesaplanır.
+  function moveAttachedWires(drag, dx, dy) {
+    if (!drag.wires.length) return;
+    drag.wires.forEach(({ wire, points }) => {
+      const atStart = wire.from && wire.from.componentId === drag.id ? 1 : 0;
+      const atEnd = wire.to && wire.to.componentId === drag.id ? 1 : 0;
+      const total = pathLength(points) || 1;
+      let travelled = 0;
+      wire.points = points.map((point, index) => {
+        if (index) travelled += Math.hypot(point[0] - points[index - 1][0], point[1] - points[index - 1][1]);
+        const ratio = travelled / total;
+        const weight = atStart * (1 - ratio) + atEnd * ratio;
+        return [
+          round1(clamp(point[0] + dx * weight, 0, BOARD_W)),
+          round1(clamp(point[1] + dy * weight, 0, BOARD_H))
+        ];
+      });
+    });
+    scheduleWireRender();
+  }
+
+  function onDevicePointerUp(event) {
+    if (!deviceDrag || event.pointerId !== deviceDrag.pointerId) return;
+    window.removeEventListener("pointermove", onDevicePointerMove);
+    window.removeEventListener("pointerup", onDevicePointerUp);
+    window.removeEventListener("pointercancel", onDevicePointerUp);
+
+    try {
+      dom.board.releasePointerCapture(deviceDrag.pointerId);
+    } catch (error) {
+      /* Pointer zaten serbest bırakılmış olabilir. */
+    }
+
+    const drag = deviceDrag;
+    deviceDrag = null;
+    drag.element.classList.remove("dragging");
+    hideSnap();
+
+    if (drag.moved) {
+      const changed = commit(drag.before);
+      if (changed) renderAll();
+    }
+  }
+
+  /* ---------- Seçim ve silme ---------- */
+
+  function setSelected(id) {
+    if (id && !state.components.some((component) => component.id === id)) id = null;
+    if (selectedId === id && !selectedWireId) {
+      updateSelectionUi();
+      return;
+    }
+    const hadWire = selectedWireId !== null;
+    selectedId = id;
+    selectedWireId = null;
+    updateDeviceSelectionClasses();
+    updateSelectionUi();
+    if (hadWire) renderWires();
+  }
+
+  function setSelectedWire(id) {
+    let wire = id ? state.wires.find((item) => item.id === id) : null;
+    if (!wire) id = null;
+    if (selectedWireId === id && !selectedId) {
+      updateSelectionUi();
+      return;
+    }
+    const hadComponent = selectedId !== null;
+    selectedWireId = id;
+    selectedId = null;
+
+    if (wire) {
+      settings.color = wire.color;
+      settings.width = wire.width;
+      renderColorUi();
+      renderWidthUi();
+      persistSilently();
+    }
+
+    if (hadComponent) updateDeviceSelectionClasses();
+    updateSelectionUi();
+    renderWires();
+  }
+
+  function getSelectedWire() {
+    return selectedWireId
+      ? state.wires.find((wire) => wire.id === selectedWireId) || null
+      : null;
+  }
+
+  function updateDeviceSelectionClasses() {
+    dom.componentLayer.querySelectorAll(".device").forEach((element) => {
+      element.classList.toggle("selected", element.dataset.id === selectedId);
+    });
+  }
+
+  function updateSelectionUi() {
+    const component = selectedId
+      ? state.components.find((item) => item.id === selectedId)
+      : null;
+    const wire = getSelectedWire();
+
+    dom.selectionSection.hidden = !component && !wire;
+    dom.selectionDivider.hidden = !component && !wire;
+    dom.scopeNote.classList.toggle("editing", Boolean(wire));
+    dom.scopeNoteText.textContent = wire
+      ? "Seçili kablonun rengi ve kalınlığı düzenleniyor."
+      : "Renk ve kalınlık yeni çizgiler içindir; bir hattı düzenlemek için Seç aracıyla seç.";
+
+    if (!component && !wire) return;
+
+    if (wire) {
+      const color = COLORS[wire.color] || COLORS.brown;
+      dom.selectionName.textContent = "Kablo";
+      dom.selectionHint.textContent = `${color.name} · ${wire.width} px`;
+      dom.selectionIcon.classList.add("wire-swatch");
+      dom.selectionIcon.innerHTML = wireSelectionIcon(wire);
+      dom.deleteSelected.title = "Seçili kabloyu kaldır";
+      dom.deleteSelected.setAttribute("aria-label", "Seçili kabloyu kaldır");
+      return;
+    }
+
+    const meta = COMPONENTS[component.kind];
+    dom.selectionName.textContent = meta.name;
+    dom.selectionHint.textContent = "Sürükleyerek taşı";
+    dom.selectionIcon.classList.remove("wire-swatch");
+    dom.selectionIcon.innerHTML = `
+      <svg viewBox="0 0 120 120" aria-hidden="true" focusable="false"><use href="#${meta.symbol}"></use></svg>
+    `;
+    dom.deleteSelected.title = "Seçili elemanı kaldır";
+    dom.deleteSelected.setAttribute("aria-label", "Seçili elemanı kaldır");
+  }
+
+  function wireSelectionIcon(wire) {
+    const color = COLORS[wire.color] || COLORS.brown;
+    const pattern = color.pattern
+      ? `<path d="M16 80C34 28 54 96 74 48S98 34 104 40" fill="none" stroke="${color.pattern}" stroke-width="8" stroke-dasharray="15 14" stroke-linecap="round"/>`
+      : "";
+    return `
+      <svg viewBox="0 0 120 120" aria-hidden="true" focusable="false">
+        <path d="M16 80C34 28 54 96 74 48S98 34 104 40" fill="none" stroke="rgba(8,6,3,.4)" stroke-width="20" stroke-linecap="round"/>
+        <path d="M16 80C34 28 54 96 74 48S98 34 104 40" fill="none" stroke="${color.value}" stroke-width="13" stroke-linecap="round"/>
+        ${pattern}
+      </svg>
+    `;
+  }
+
+  function deleteSelected() {
+    if (selectedWireId) {
+      const before = snapshot();
+      state.wires = state.wires.filter((wire) => wire.id !== selectedWireId);
+      selectedWireId = null;
+      commit(before);
+      renderAll();
+      toast("Kablo kaldırıldı.");
+      return;
+    }
+    if (!selectedId) return;
+    const before = snapshot();
+    state.components = state.components.filter((component) => component.id !== selectedId);
+    state.wires.forEach((wire) => {
+      if (wire.from && wire.from.componentId === selectedId) wire.from = null;
+      if (wire.to && wire.to.componentId === selectedId) wire.to = null;
+    });
+    selectedId = null;
+    commit(before);
+    renderAll();
+    toast("Eleman kaldırıldı.");
+  }
+
+  function clearBoard() {
+    if (!state.components.length && !state.wires.length) return;
+    cancelPlacement();
+    cancelPointerGestures();
+    const before = snapshot();
+    state.components = [];
+    state.wires = [];
+    selectedId = null;
+    selectedWireId = null;
+    commit(before);
+    renderAll();
+    toast("Pano temizlendi. Geri alabilirsin.");
+  }
+
+  function loadDemo() {
+    cancelPlacement();
+    cancelPointerGestures();
+    const before = snapshot();
+    const demo = createDemoState();
+    state.components = demo.components;
+    state.wires = demo.wires;
+    selectedId = null;
+    selectedWireId = null;
+    if (!state.name || state.name === "Yeni pano") {
+      state.name = demo.name;
+      setProjectNameInUi();
+    }
+    commit(before);
+    renderAll();
+    toast("Örnek düzen yüklendi. Geri alabilirsin.");
+  }
+
+  /* ---------- Görevler ---------- */
+
+  function buildTasks() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(TASK_KEY));
+      if (saved && Array.isArray(saved.done)) taskProgress = { selected: String(saved.selected || ""), done: saved.done };
+    } catch (error) {
+      /* Bozuk ya da erişilemeyen kayıt yok sayılır. */
+    }
+    PanoTasks.TASKS.forEach((task) => dom.taskSelect.add(new Option(task.title, task.id)));
+    dom.taskSelect.addEventListener("change", () => {
+      taskProgress.selected = dom.taskSelect.value;
+      saveTaskProgress();
+      renderTask();
+    });
+    dom.taskCheck.addEventListener("click", checkTask);
+    renderTask();
+  }
+
+  function currentTask() {
+    return PanoTasks.TASKS.find((task) => task.id === taskProgress.selected) || null;
+  }
+
+  function saveTaskProgress() {
+    try {
+      localStorage.setItem(TASK_KEY, JSON.stringify(taskProgress));
+    } catch (error) {
+      toast("Görev ilerlemesi kaydedilemedi.");
+    }
+  }
+
+  function renderTask() {
+    const task = currentTask();
+    PanoTasks.TASKS.forEach((item, index) => {
+      const mark = taskProgress.done.includes(item.id) ? "✓ " : "";
+      dom.taskSelect.options[index + 1].textContent = mark + item.title;
+    });
+    dom.taskSelect.value = task ? task.id : "";
+    const done = PanoTasks.TASKS.filter((item) => taskProgress.done.includes(item.id)).length;
+    dom.taskCount.textContent = `${done}/${PanoTasks.TASKS.length}`;
+    dom.taskDetail.hidden = !task;
+    updateDemoUi();
+    clearTaskResult();
+    if (!task) return;
+    dom.taskText.textContent = task.text;
+    dom.taskParts.textContent = "Gerekenler: " +
+      Object.entries(task.parts).map(([kind, count]) => `${count} ${PanoTasks.NAMES[kind]}`).join(", ");
+  }
+
+  function clearTaskResult() {
+    checkedSnapshot = null;
+    dom.taskResult.replaceChildren();
+  }
+
+  function checkTask() {
+    const task = currentTask();
+    if (!task) return;
+    const result = PanoTasks.check(task, state.components, state.wires);
+    if (result.passed && !taskProgress.done.includes(task.id)) {
+      taskProgress.done.push(task.id);
+      saveTaskProgress();
+      renderTask();
+    }
+    checkedSnapshot = snapshot();
+    const lines = result.passed
+      ? [{ ok: true, text: "Görev tamamlandı!" }]
+      : result.errors.map((text) => ({ ok: false, text }));
+    result.hints.forEach((text) => lines.push({ ok: false, text: `İpucu: ${text}` }));
+    dom.taskResult.replaceChildren(...lines.map((line) => {
+      const item = document.createElement("li");
+      item.className = line.ok ? "ok" : "";
+      item.textContent = line.text;
+      return item;
+    }));
+  }
+
+  /* ---------- Simülasyon ---------- */
+
+  function setSimulating(on) {
+    if (on === simulating) return;
+    if (on) {
+      cancelPlacement();
+      cancelPointerGestures();
+      commitWidthEdit();
+      setSelected(null);
+    }
+    simulating = on;
+    switchPositions.clear();
+    pressedButtonId = null;
+
+    dom.powerBtn.setAttribute("aria-pressed", String(on));
+    dom.powerText.textContent = on ? "Enerjiyi kes" : "Enerji ver";
+    dom.board.classList.toggle("simulating", on);
+    dom.board.classList.remove("wire-hover");
+    dom.simSection.hidden = !on;
+    [dom.wireTool, dom.selectTool, dom.loadBtn, dom.restoreBtn].forEach((button) => { button.disabled = on; });
+    document.querySelectorAll(".palette-item").forEach((button) => { button.disabled = on; });
+    updateHistoryUi();
+    updateDemoUi();
+    renderAll();
+  }
+
+  function simTarget(event) {
+    if (!simulating) return null;
+    const element = event.target.closest(".device");
+    if (!element || !PanoSim.SWITCH_KINDS.includes(element.dataset.kind)) return null;
+    return { id: element.dataset.id, kind: element.dataset.kind };
+  }
+
+  // Anahtarlar tıklayınca konum değiştirir; buton yalnız basılıyken kapalıdır.
+  function onSimClick(event) {
+    const target = simTarget(event);
+    if (!target || target.kind === "buton") return;
+    const next = ((switchPositions.get(target.id) || 0) + 1) % PanoSim.POSITIONS[target.kind];
+    switchPositions.set(target.id, next);
+    applySimulation();
+  }
+
+  function onSimPointerDown(event) {
+    const target = simTarget(event);
+    if (!target || target.kind !== "buton" || event.button > 0) return;
+    pressButton(target.id);
+  }
+
+  function onSimButtonKey(event) {
+    const target = simTarget(event);
+    if (!target || target.kind !== "buton" || (event.key !== " " && event.key !== "Enter")) return;
+    event.preventDefault();
+    if (event.type === "keyup") releaseButton();
+    else if (!event.repeat) pressButton(target.id);
+  }
+
+  function pressButton(id) {
+    pressedButtonId = id;
+    switchPositions.set(id, 1);
+    applySimulation();
+  }
+
+  function releaseButton() {
+    if (!pressedButtonId) return;
+    switchPositions.delete(pressedButtonId);
+    pressedButtonId = null;
+    applySimulation();
+  }
+
+  function applySimulation() {
+    if (!simulating) return;
+    dom.clearBtn.disabled = true;
+    const result = PanoSim.evaluate(state.components, state.wires, switchPositions);
+
+    // Kısa devrede sigorta atmış gibi enerji kesilir.
+    if (result.short) {
+      setSimulating(false);
+      toast(`Kısa devre (${result.short})! Enerji kesildi; bağlantıları kontrol et.`);
+      return;
+    }
+
+    const elements = new Map();
+    dom.componentLayer.querySelectorAll(".device").forEach((element) => elements.set(element.dataset.id, element));
+
+    state.components.forEach((component) => {
+      if (!PanoSim.SWITCH_KINDS.includes(component.kind)) return;
+      const position = switchPositions.get(component.id) || 0;
+      let badge = String(position ? "I" : "0");
+      if (component.kind === "vaviyen") badge = position ? "→2" : "→1";
+      if (component.kind === "komitator") badge = ["0", "1", "2", "1+2"][position];
+      const element = elements.get(component.id);
+      let output = element.querySelector(".device-state");
+      if (!output) {
+        output = document.createElement("span");
+        output.className = "device-state";
+        element.appendChild(output);
+      }
+      output.textContent = badge;
+    });
+
+    const active = { lamba: "yanıyor", zil: "çalıyor", kapi: "çalışıyor", priz: "gerilim var" };
+    const problems = {
+      "no-supply": "faz ve nötr ulaşmıyor",
+      "no-phase": "faz ulaşmıyor",
+      "no-neutral": "nötr ulaşmıyor",
+      "two-phase": "iki ucunda da faz var",
+      off: "enerji yok"
+    };
+    const counts = {};
+    const lines = result.loads.map((load) => {
+      elements.get(load.id).classList.toggle("powered", load.status === "ok");
+      counts[load.kind] = (counts[load.kind] || 0) + 1;
+      const total = result.loads.filter((other) => other.kind === load.kind).length;
+      const name = COMPONENTS[load.kind].name + (total > 1 ? ` ${counts[load.kind]}` : "");
+      return { ok: load.status === "ok", text: `${name}: ${load.status === "ok" ? active[load.kind] : problems[load.status]}` };
+    });
+    if (!result.hasSource) lines.unshift({ ok: false, text: "Panoda enerji girişi yok." });
+    else if (!result.loads.length) lines.push({ ok: false, text: "Panoda alıcı (lamba, zil, priz…) yok." });
+
+    dom.simList.replaceChildren(...lines.map((line) => {
+      const item = document.createElement("li");
+      item.className = line.ok ? "ok" : "";
+      item.textContent = line.text;
+      return item;
+    }));
+  }
+
+  /* ---------- Çizim ---------- */
+
+  function renderAll() {
+    if (!state) return;
+    if (selectedId && !state.components.some((component) => component.id === selectedId)) {
+      selectedId = null;
+    }
+    if (selectedWireId && !state.wires.some((wire) => wire.id === selectedWireId)) {
+      selectedWireId = null;
+    }
+    intersectionCache = null;
+    renderComponents();
+    renderWires();
+    updateSelectionUi();
+    updateCounts();
+    updatePreview();
+    layoutLabels();
+    updateEmptyHint();
+    applySimulation();
+    // Pano değiştiyse eski değerlendirme geçersizdir.
+    if (checkedSnapshot !== null && checkedSnapshot !== snapshot()) clearTaskResult();
+  }
+
+  function renderComponents() {
+    const fragment = document.createDocumentFragment();
+    state.components.forEach((component) => fragment.appendChild(createDeviceElement(component)));
+    dom.componentLayer.replaceChildren(fragment);
+  }
+
+  function createDeviceElement(component) {
+    const meta = COMPONENTS[component.kind];
+    const element = document.createElement("div");
+    element.className = "device";
+    element.dataset.id = component.id;
+    element.dataset.kind = component.kind;
+    element.style.setProperty("--size", String(meta.size));
+
+    const terminals = TERMINAL_LAYOUTS[component.kind] || [];
+    const terminalMarkup = terminals.map((terminal) => `
+      <button class="terminal" type="button" data-terminal="${terminal.id}" style="left:${terminal.x * 100}%;top:${terminal.y * 100}%" title="${meta.name} · ${terminal.label} bağlantı noktası" aria-label="${meta.name}, ${terminal.label} bağlantı noktası; kabloyu buradan başlat"></button>
+    `).join("");
+
+    element.innerHTML = `
+      <button class="device-hit" type="button" aria-label="${meta.name}. Seçmek veya taşımak için tut.">
+        <svg class="device-art" viewBox="0 0 120 120" aria-hidden="true" focusable="false"><use href="#${meta.symbol}"></use></svg>
+      </button>
+      <span class="device-label">${meta.boardLabel || meta.name}</span>
+      ${terminalMarkup}
+    `;
+    if (component.id === selectedId) element.classList.add("selected");
+    applyDevicePosition(element, component);
+    return element;
+  }
+
+  function applyDevicePosition(element, component) {
+    element.style.left = `${(component.x / BOARD_W) * 100}%`;
+    element.style.top = `${(component.y / BOARD_H) * 100}%`;
+  }
+
+  function layoutLabels() {
+    const devices = Array.from(dom.componentLayer.querySelectorAll(".device"));
+    devices.forEach((device) => {
+      device.classList.remove("label-hidden", "label-top", "label-west", "label-east");
+    });
+
+    if (!devices.length) return;
+    if (window.matchMedia("(max-width: 640px)").matches) return;
+
+    const boardRect = dom.board.getBoundingClientRect();
+    if (!boardRect.width || !boardRect.height) return;
+
+    const scaleX = boardRect.width / BOARD_W;
+    const scaleY = boardRect.height / BOARD_H;
+    const icons = devices.map((device) => {
+      const rect = device.getBoundingClientRect();
+      return {
+        device,
+        label: device.querySelector(".device-label"),
+        rect: {
+          left: rect.left - boardRect.left,
+          top: rect.top - boardRect.top,
+          width: rect.width,
+          height: rect.height
+        }
+      };
+    });
+
+    const wireSegments = [];
+    state.wires.forEach((wire) => {
+      const pad = (wire.width * scaleX) / 2 + 2;
+      for (let index = 0; index < wire.points.length - 1; index += 1) {
+        const from = wire.points[index];
+        const to = wire.points[index + 1];
+        wireSegments.push({
+          from: [from[0] * scaleX, from[1] * scaleY],
+          to: [to[0] * scaleX, to[1] * scaleY],
+          pad
+        });
+      }
+    });
+
+    const placed = [];
+
+    icons
+      .slice()
+      .sort((a, b) => a.rect.top - b.rect.top)
+      .forEach((item) => {
+        if (!item.label) return;
+        const width = item.label.offsetWidth;
+        const height = item.label.offsetHeight;
+        if (!width || !height) return;
+
+        const centerX = item.rect.left + item.rect.width / 2;
+        const centerY = item.rect.top + item.rect.height / 2;
+        const candidates = [
+          {
+            side: "",
+            penalty: 0,
+            rect: { left: centerX - width / 2, top: item.rect.top + item.rect.height + 5, width, height }
+          },
+          {
+            side: "label-top",
+            penalty: 4,
+            rect: { left: centerX - width / 2, top: item.rect.top - 5 - height, width, height }
+          },
+          {
+            side: "label-east",
+            penalty: 6,
+            rect: { left: item.rect.left + item.rect.width + 6, top: centerY - height / 2, width, height }
+          },
+          {
+            side: "label-west",
+            penalty: 7,
+            rect: { left: item.rect.left - 6 - width, top: centerY - height / 2, width, height }
+          }
+        ];
+
+        let best = null;
+        candidates.forEach((candidate) => {
+          let penalty = candidate.penalty;
+          let clean = true;
+
+          icons.forEach((other) => {
+            if (other === item) return;
+            if (rectsOverlap(candidate.rect, other.rect, 3)) {
+              penalty += 50000;
+              clean = false;
+            }
+          });
+
+          placed.forEach((box) => {
+            if (rectsOverlap(candidate.rect, box, 3)) {
+              penalty += 30000;
+              clean = false;
+            }
+          });
+
+          wireSegments.forEach((segment) => {
+            if (segmentIntersectsRect(segment.from, segment.to, candidate.rect, segment.pad)) {
+              penalty += 7000;
+              clean = false;
+            }
+          });
+
+          penalty += outsideAmount(candidate.rect, boardRect.width, boardRect.height) * 30;
+
+          if (!best || penalty < best.penalty) {
+            best = { ...candidate, penalty, clean };
+          }
+        });
+
+        if (!best) return;
+        if (best.side) item.device.classList.add(best.side);
+        if (!best.clean && !item.device.classList.contains("selected")) {
+          item.device.classList.add("label-hidden");
+        }
+        placed.push(best.rect);
+      });
+  }
+
+  function rectsOverlap(a, b, pad = 0) {
+    return (
+      a.left < b.left + b.width + pad &&
+      a.left + a.width + pad > b.left &&
+      a.top < b.top + b.height + pad &&
+      a.top + a.height + pad > b.top
+    );
+  }
+
+  function outsideAmount(rect, boardWidth, boardHeight) {
+    return (
+      Math.max(0, -rect.left) +
+      Math.max(0, rect.left + rect.width - boardWidth) +
+      Math.max(0, -rect.top) +
+      Math.max(0, rect.top + rect.height - boardHeight)
+    );
+  }
+
+  function segmentIntersectsRect(from, to, rect, pad) {
+    const minX = rect.left - pad;
+    const maxX = rect.left + rect.width + pad;
+    const minY = rect.top - pad;
+    const maxY = rect.top + rect.height + pad;
+    if (
+      Math.max(from[0], to[0]) < minX ||
+      Math.min(from[0], to[0]) > maxX ||
+      Math.max(from[1], to[1]) < minY ||
+      Math.min(from[1], to[1]) > maxY
+    ) return false;
+
+    const inside = (point) =>
+      point[0] >= minX && point[0] <= maxX && point[1] >= minY && point[1] <= maxY;
+    if (inside(from) || inside(to)) return true;
+
+    const corners = [
+      [minX, minY],
+      [maxX, minY],
+      [maxX, maxY],
+      [minX, maxY]
+    ];
+    for (let index = 0; index < corners.length; index += 1) {
+      const next = corners[(index + 1) % corners.length];
+      if (segmentIntersection(from, to, corners[index], next)) return true;
+    }
+    return false;
+  }
+
+  function renderWires() {
+    const canvas = dom.wireLayer;
+    const rect = canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    const pixelWidth = Math.round(rect.width * dpr);
+    const pixelHeight = Math.round(rect.height * dpr);
+    if (canvas.width !== pixelWidth) canvas.width = pixelWidth;
+    if (canvas.height !== pixelHeight) canvas.height = pixelHeight;
+
+    const context = canvas.getContext("2d");
+    context.setTransform(1, 0, 0, 1, 0, 0);
+    context.clearRect(0, 0, canvas.width, canvas.height);
+    context.setTransform(
+      (rect.width / BOARD_W) * dpr,
+      0,
+      0,
+      (rect.height / BOARD_H) * dpr,
+      0,
+      0
+    );
+
+    state.wires.forEach((wire) => {
+      if (wire.id === selectedWireId) drawWireSelection(context, wire);
+      drawWire(context, wire);
+    });
+    if (activeWire) drawWire(context, activeWire);
+  }
+
+  function drawWireSelection(context, wire) {
+    context.save();
+    context.lineCap = "round";
+    context.lineJoin = "round";
+    context.strokeStyle = "rgba(255, 240, 210, 0.2)";
+    context.lineWidth = wire.width + 6;
+    traceWire(context, wire.points);
+    context.stroke();
+    context.restore();
+  }
+
+  function drawWire(context, wire) {
+    const color = COLORS[wire.color] || COLORS.brown;
+    context.save();
+    context.lineCap = "round";
+    context.lineJoin = "round";
+
+    context.strokeStyle = "rgba(10, 7, 3, 0.28)";
+    context.lineWidth = wire.width + 1.5;
+    traceWire(context, wire.points);
+    context.stroke();
+
+    context.strokeStyle = color.value;
+    context.lineWidth = wire.width;
+    traceWire(context, wire.points);
+    context.stroke();
+
+    if (color.pattern) {
+      const dash = Math.max(4.5, wire.width * 1.55);
+      context.setLineDash([dash, dash]);
+      context.strokeStyle = color.pattern;
+      context.stroke();
+    }
+
+    context.restore();
+  }
+
+  function traceWire(context, points) {
+    if (!points.length) return;
+    context.beginPath();
+    context.moveTo(points[0][0], points[0][1]);
+
+    if (points.length === 2) {
+      context.lineTo(points[1][0], points[1][1]);
+      return;
+    }
+
+    for (let index = 1; index < points.length - 1; index += 1) {
+      const x = (points[index][0] + points[index + 1][0]) / 2;
+      const y = (points[index][1] + points[index + 1][1]) / 2;
+      context.quadraticCurveTo(points[index][0], points[index][1], x, y);
+    }
+
+    const last = points[points.length - 1];
+    context.lineTo(last[0], last[1]);
+  }
+
+  function renderPreview() {
+    if (!dom.previewCanvas) return;
+    const canvas = dom.previewCanvas;
+    const rect = canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    const pixelWidth = Math.round(rect.width * dpr);
+    const pixelHeight = Math.round(rect.height * dpr);
+    if (canvas.width !== pixelWidth) canvas.width = pixelWidth;
+    if (canvas.height !== pixelHeight) canvas.height = pixelHeight;
+
+    const context = canvas.getContext("2d");
+    context.setTransform(1, 0, 0, 1, 0, 0);
+    context.clearRect(0, 0, canvas.width, canvas.height);
+    context.setTransform(
+      (rect.width / 280) * dpr,
+      0,
+      0,
+      (rect.height / 84) * dpr,
+      0,
+      0
+    );
+
+    drawWire(context, {
+      color: settings.color,
+      width: settings.width,
+      points: [
+        [17, 57],
+        [67, 33],
+        [120, 55],
+        [175, 29],
+        [231, 52],
+        [266, 35]
+      ]
+    });
+  }
+
+  function updatePreview() {
+    renderPreview();
+  }
+
+  function updateEmptyHint() {
+    const isEmpty = state.components.length === 0 && state.wires.length === 0;
+    dom.boardEmpty.hidden = !(isEmpty && !armedKind && !activeWire && !paletteDrag && !deviceDrag);
+  }
+
+  function updateCounts() {
+    const components = state.components.length;
+    const wires = state.wires.length;
+    dom.stageMeta.innerHTML = `
+      <span>${components} eleman</span>
+      <span class="meta-dot" aria-hidden="true"></span>
+      <span>${wires} kablo</span>
+    `;
+    dom.clearBtn.disabled = components === 0 && wires === 0;
+  }
+
+  /* ---------- Geçmiş ---------- */
+
+  function snapshot() {
+    return JSON.stringify({ components: state.components, wires: state.wires });
+  }
+
+  function resetHistory() {
+    history = [snapshot()];
+    historyIndex = 0;
+    updateHistoryUi();
+  }
+
+  function commit(before) {
+    if (before === undefined || before === null) return false;
+    const after = snapshot();
+    if (after === before) return false;
+
+    history = history.slice(0, historyIndex + 1);
+    history.push(after);
+    if (history.length > HISTORY_LIMIT + 1) history.shift();
+    historyIndex = history.length - 1;
+    updateHistoryUi();
+    scheduleAutosave();
+    return true;
+  }
+
+  function applySnapshot(raw) {
+    const parsed = JSON.parse(raw);
+    state.components = parsed.components;
+    state.wires = parsed.wires;
+    selectedId = null;
+    selectedWireId = null;
+    activeWire = null;
+    activeWireStartTerminal = null;
+    renderAll();
+  }
+
+  function undo() {
+    if (simulating || historyIndex <= 0 || activeWire || deviceDrag || paletteDrag) return;
+    historyIndex -= 1;
+    applySnapshot(history[historyIndex]);
+    updateHistoryUi();
+    scheduleAutosave();
+    toast("Geri alındı.");
+  }
+
+  function redo() {
+    if (simulating || historyIndex >= history.length - 1 || activeWire || deviceDrag || paletteDrag) return;
+    historyIndex += 1;
+    applySnapshot(history[historyIndex]);
+    updateHistoryUi();
+    scheduleAutosave();
+    toast("Yinelendi.");
+  }
+
+  function updateHistoryUi() {
+    dom.undoBtn.disabled = simulating || historyIndex <= 0;
+    dom.redoBtn.disabled = simulating || historyIndex >= history.length - 1;
+  }
+
+  /* ---------- Dosya işlemleri ---------- */
+
+  function downloadProject() {
+    const payload = buildPayload();
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `${slugify(state.name) || "pano"}.json`;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast("Proje JSON olarak indirildi.");
+  }
+
+  function onFileSelected(event) {
+    const file = event.target.files && event.target.files[0];
+    event.target.value = "";
+    if (!file) return;
+
+    file.text()
+      .then((text) => {
+        const payload = normalizePayload(JSON.parse(text));
+        const hasWork = state.components.length || state.wires.length;
+        if (hasWork && !window.confirm(
+          "Açılan dosya mevcut çalışmanın yerini alacak ve geri alınamayacak. Devam edilsin mi?"
+        )) return;
+        cancelPlacement();
+        cancelPointerGestures();
+        state = payload.state;
+        settings = payload.settings;
+        selectedId = null;
+        selectedWireId = null;
+        activeWire = null;
+        activeWireStartTerminal = null;
+        setProjectNameInUi();
+        syncSettingsUi();
+        renderAll();
+        resetHistory();
+        writeStorage();
+        setSaveState("saved", "Taslak kaydedildi");
+        toast("Proje yüklendi.");
+      })
+      .catch(() => {
+        toast("Bu dosya geçerli bir pano projesi değil.");
+      });
+  }
+
+  /* ---------- Etkileşim yardımcıları ---------- */
+
+  function onKeyDown(event) {
+    const typing = isTypingTarget(event.target);
+    // Simülasyonda düzenleme kısayolları kapalıdır.
+    if (simulating) {
+      if (event.key === "Escape" && !typing) setSimulating(false);
+      return;
+    }
+    const modifier = event.ctrlKey || event.metaKey;
+    const key = event.key.toLowerCase();
+
+    if (modifier && key === "z") {
+      if (typing) return;
+      event.preventDefault();
+      if (event.shiftKey) redo(); else undo();
+      return;
+    }
+
+    if (modifier && key === "y") {
+      if (typing) return;
+      event.preventDefault();
+      redo();
+      return;
+    }
+
+    if (event.key === "Delete" || event.key === "Backspace") {
+      if (typing) return;
+      if (selectedId || selectedWireId) {
+        event.preventDefault();
+        deleteSelected();
+      }
+      return;
+    }
+
+    if (event.key === "Escape") {
+      if (typing) {
+        event.target.blur();
+        return;
+      }
+      if (paletteDrag) {
+        finishPaletteDragWithoutAction();
+        return;
+      }
+      if (activeWire) {
+        cancelActiveWire();
+        return;
+      }
+      cancelPlacement();
+      setSelected(null);
+    }
+  }
+
+  function isTypingTarget(target) {
+    if (!target) return false;
+    if (target.isContentEditable) return true;
+    if (target.tagName === "TEXTAREA" || target.tagName === "SELECT") return true;
+    if (target.tagName !== "INPUT") return false;
+    return !["range", "file", "checkbox", "radio", "button"].includes(target.type);
+  }
+
+  function cancelActiveWire() {
+    if (!activeWire) return;
+    window.removeEventListener("pointermove", onWirePointerMove);
+    window.removeEventListener("pointerup", onWirePointerUp);
+    window.removeEventListener("pointercancel", onWirePointerUp);
+    window.removeEventListener("pointermove", onPinnedWireMove);
+    try {
+      dom.board.releasePointerCapture(activeWirePointerId);
+    } catch (error) {
+      /* yok say */
+    }
+    if (wireRenderFrame) {
+      cancelAnimationFrame(wireRenderFrame);
+      wireRenderFrame = 0;
+    }
+    activeWire = null;
+    activeWireBefore = null;
+    activeWirePointerId = null;
+    activeWireStartTerminal = null;
+    activeWirePinned = false;
+    renderWires();
+    updateEmptyHint();
+  }
+
+  function cancelPointerGestures() {
+    if (activeWire) cancelActiveWire();
+    if (deviceDrag) {
+      window.removeEventListener("pointermove", onDevicePointerMove);
+      window.removeEventListener("pointerup", onDevicePointerUp);
+      window.removeEventListener("pointercancel", onDevicePointerUp);
+      try {
+        dom.board.releasePointerCapture(deviceDrag.pointerId);
+      } catch (error) {
+        /* Pointer zaten serbest bırakılmış olabilir. */
+      }
+      deviceDrag.component.x = deviceDrag.originX;
+      deviceDrag.component.y = deviceDrag.originY;
+      applyDevicePosition(deviceDrag.element, deviceDrag.component);
+      deviceDrag.wires.forEach(({ wire, points }) => { wire.points = points; });
+      renderWires();
+      deviceDrag.element.classList.remove("dragging");
+      deviceDrag = null;
+      hideSnap();
+    }
+    if (paletteDrag) {
+      finishPaletteDragWithoutAction();
+    }
+  }
+
+  function finishPaletteDragWithoutAction() {
+    if (!paletteDrag) return;
+    window.removeEventListener("pointermove", onPalettePointerMove);
+    window.removeEventListener("pointerup", onPalettePointerUp);
+    window.removeEventListener("pointercancel", onPalettePointerUp);
+    paletteDrag = null;
+    dom.paletteGhost.hidden = true;
+    dom.board.classList.remove("drop-hover");
+    hideSnap();
+    updateEmptyHint();
+  }
+
+  function showSnap(hole) {
+    dom.snapHint.style.left = `${(hole.x / BOARD_W) * 100}%`;
+    dom.snapHint.style.top = `${(hole.y / BOARD_H) * 100}%`;
+    dom.snapHint.style.width = `${((hole.r * 2 + 12) / BOARD_W) * 100}%`;
+    dom.snapHint.style.height = `${((hole.r * 2 + 12) / BOARD_H) * 100}%`;
+    dom.snapHint.classList.add("visible");
+  }
+
+  function hideSnap() {
+    dom.snapHint.classList.remove("visible");
+  }
+
+  function pointFromEvent(event) {
+    return pointerToBoard(event);
+  }
+
+  function pointerToBoard(event) {
+    const rect = dom.board.getBoundingClientRect();
+    if (!rect.width || !rect.height) return { x: 0, y: 0 };
+    return {
+      x: ((event.clientX - rect.left) / rect.width) * BOARD_W,
+      y: ((event.clientY - rect.top) / rect.height) * BOARD_H
+    };
+  }
+
+  function pointInsideBoard(event) {
+    const rect = dom.board.getBoundingClientRect();
+    if (
+      event.clientX < rect.left || event.clientX > rect.right ||
+      event.clientY < rect.top || event.clientY > rect.bottom
+    ) return null;
+    const point = pointerToBoard(event);
+    if (point.x < 0 || point.x > BOARD_W || point.y < 0 || point.y > BOARD_H) return null;
+    return point;
+  }
+
+  function clampPoint(point) {
+    return { x: clamp(point.x, 0, BOARD_W), y: clamp(point.y, 0, BOARD_H) };
+  }
+
+  function fitBoard() {
+    if (!dom.stageBody || !dom.boardShell) return;
+    const style = window.getComputedStyle(dom.stageBody);
+    const availableWidth = dom.stageBody.clientWidth -
+      parseFloat(style.paddingLeft || "0") - parseFloat(style.paddingRight || "0");
+    const availableHeight = dom.stageBody.clientHeight -
+      parseFloat(style.paddingTop || "0") - parseFloat(style.paddingBottom || "0");
+
+    if (availableWidth < 40 || availableHeight < 40) return;
+
+    const scale = Math.min(availableWidth / BOARD_W, availableHeight / BOARD_H);
+    const width = Math.max(160, Math.floor(BOARD_W * scale));
+    const height = Math.max(1, Math.floor(BOARD_H * scale));
+
+    dom.boardShell.style.width = `${width}px`;
+    dom.boardShell.style.height = `${height}px`;
+    dom.boardShell.style.setProperty("--s", String(width / BOARD_W));
+
+    renderWires();
+    renderPreview();
+    layoutLabels();
+  }
+
+  function scheduleFit() {
+    if (fitFrame) return;
+    fitFrame = requestAnimationFrame(() => {
+      fitFrame = 0;
+      fitBoard();
+    });
+  }
+
+  /* ---------- Küçük yardımcılar ---------- */
+
+  function cleanWirePath(points) {
+    const deduped = [];
+    points.forEach((point) => {
+      const last = deduped[deduped.length - 1];
+      if (!last || Math.hypot(point[0] - last[0], point[1] - last[1]) > 0.6) {
+        deduped.push([point[0], point[1]]);
+      }
+    });
+    if (deduped.length <= 2) return deduped;
+
+    const smoothed = smoothPolyline(deduped, 2);
+    const simplified = simplifyRdp(smoothed, 2.3);
+    return simplified.map((point) => [round1(point[0]), round1(point[1])]);
+  }
+
+  function smoothPolyline(points, passes) {
+    let current = points.map((point) => [point[0], point[1]]);
+    for (let pass = 0; pass < passes; pass += 1) {
+      const next = current.map((point) => [point[0], point[1]]);
+      for (let index = 1; index < current.length - 1; index += 1) {
+        const previous = current[index - 1];
+        const point = current[index];
+        const following = current[index + 1];
+        next[index] = [
+          (previous[0] + point[0] * 2 + following[0]) / 4,
+          (previous[1] + point[1] * 2 + following[1]) / 4
+        ];
+      }
+      current = next;
+    }
+    return current;
+  }
+
+  function simplifyRdp(points, epsilon) {
+    if (points.length < 3) return points;
+    const keep = new Array(points.length).fill(false);
+    const lastIndex = points.length - 1;
+    keep[0] = true;
+    keep[lastIndex] = true;
+    const stack = [[0, lastIndex]];
+
+    while (stack.length) {
+      const [start, end] = stack.pop();
+      let farthest = 0;
+      let farthestIndex = -1;
+      for (let index = start + 1; index < end; index += 1) {
+        const distance = distanceToSegment(points[index][0], points[index][1], points[start], points[end]);
+        if (distance > farthest) {
+          farthest = distance;
+          farthestIndex = index;
+        }
+      }
+      if (farthest > epsilon && farthestIndex !== -1) {
+        keep[farthestIndex] = true;
+        stack.push([start, farthestIndex], [farthestIndex, end]);
+      }
+    }
+
+    return points.filter((point, index) => keep[index]);
+  }
+
+  function catmullRom(points, samples) {
+    const output = [];
+    for (let index = 0; index < points.length - 1; index += 1) {
+      const p0 = points[Math.max(0, index - 1)];
+      const p1 = points[index];
+      const p2 = points[index + 1];
+      const p3 = points[Math.min(points.length - 1, index + 2)];
+
+      for (let sample = 0; sample < samples; sample += 1) {
+        const t = sample / samples;
+        const t2 = t * t;
+        const t3 = t2 * t;
+        const x = 0.5 * (
+          2 * p1[0] +
+          (-p0[0] + p2[0]) * t +
+          (2 * p0[0] - 5 * p1[0] + 4 * p2[0] - p3[0]) * t2 +
+          (-p0[0] + 3 * p1[0] - 3 * p2[0] + p3[0]) * t3
+        );
+        const y = 0.5 * (
+          2 * p1[1] +
+          (-p0[1] + p2[1]) * t +
+          (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * t2 +
+          (-p0[1] + 3 * p1[1] - 3 * p2[1] + p3[1]) * t3
+        );
+        output.push([round1(x), round1(y)]);
+      }
+    }
+    const last = points[points.length - 1];
+    output.push([round1(last[0]), round1(last[1])]);
+    return output;
+  }
+
+  function pathLength(points) {
+    let length = 0;
+    for (let index = 1; index < points.length; index += 1) {
+      length += Math.hypot(
+        points[index][0] - points[index - 1][0],
+        points[index][1] - points[index - 1][1]
+      );
+    }
+    return length;
+  }
+
+  function uid() {
+    if (window.crypto && typeof window.crypto.randomUUID === "function") {
+      return window.crypto.randomUUID();
+    }
+    return `p-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 9)}`;
+  }
+
+  function slugify(value) {
+    const replacements = { ç: "c", ğ: "g", ı: "i", ö: "o", ş: "s", ü: "u" };
+    return String(value || "")
+      .replace(/İ/g, "i")
+      .toLowerCase()
+      .replace(/[çğıöşü]/g, (letter) => replacements[letter] || letter)
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 60);
+  }
+
+  function cssEscape(value) {
+    if (window.CSS && typeof window.CSS.escape === "function") return window.CSS.escape(value);
+    return String(value).replace(/"/g, '\\"');
+  }
+
+  function clamp(value, min, max) {
+    return Math.min(max, Math.max(min, value));
+  }
+
+  function round1(value) {
+    return Math.round(value * 10) / 10;
+  }
+
+  function toast(message) {
+    dom.toast.textContent = message;
+    dom.toast.classList.add("show");
+    window.clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(() => {
+      dom.toast.classList.remove("show");
+    }, 2400);
+  }
+})();
