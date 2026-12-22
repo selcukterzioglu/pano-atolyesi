@@ -28,6 +28,8 @@ Program her açılışta temiz ve boş panoyla gelir. Denemek için sağdaki **�
 - **Görevler:** Sağ paneldeki listeden bir görev seçilir (adi anahtarlı lamba, topraklı priz, butonla zil, iki butonla kapı otomatiği, komütatör, vaviyen). **Kontrol et** tüm anahtar konumlarını dener; kablo güzergâhı serbesttir. Görev seçiliyken **Örnek düzeni yükle** düğmesi kapalıdır. Panoda yalnızca görevde istenen cihazlar bulunmalıdır (ek noktası serbest). Yanlış kablo rengi görevi engellemez, ipucu olarak gösterilir. Tamamlanan görevler tarayıcıda saklanır.
 - **Çıktı:** **PNG olarak indir** ve **Yazdır** düğmeleri panoyu ad, tarih ve malzeme listesiyle tek görüntüye çizer.
 - **Sigorta:** Simülasyonda kısa devreyi kesebiliyorsa sigorta atar; tıklayınca yeniden kurulur. Sigortalı lamba ve ara vaviyen görevleri de vardır; sigorta diğer görevlerde de kullanılabilir.
+- **Kablo taşıma:** Bağlı bir kablonun parçasından tutup sürükleyin; dik açılı kabloda parça kendine dik yönde kayar, uçlar bağlı kalır. Serbest çizim tutulan yerden esner. Sürüklemeden tıklamak ek yapar.
+- **Başlangıç yönü:** Kablo başladıktan sonra başlangıç noktasına tekrar tıklamak yönü yatay/düşey arasında değiştirir.
 - **Ek yapma:** Bir kablonun üzerine tıklayınca orada ek oluşur ve yeni kablo oradan başlar; açık bir kabloyu başka bir kablonun üzerinde bitirmek de ek yapar. Ekten çıkan kol silinince ek kalkar ve ana hat yeniden birleşir.
 - **Ek noktası:** Paletten bir kablonun ya da kesişimin üzerine bırakılırsa oradan geçen kabloları birleştirir.
 - **Geçmiş:** Geri al / yinele; en fazla 80 adım.

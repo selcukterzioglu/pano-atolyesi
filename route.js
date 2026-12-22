@@ -21,8 +21,9 @@
                          (same(before[1], last[1]) && same(last[1], point[1])))) break;
         out.pop();
       }
-      if (repeat) out[out.length - 1] = [point[0], point[1]];
-      else out.push([point[0], point[1]]);
+      // Başlangıç ucu hiç oynamaz.
+      if (repeat && out.length > 1) out[out.length - 1] = [point[0], point[1]];
+      else if (!repeat) out.push([point[0], point[1]]);
     });
     return out;
   }
@@ -97,4 +98,57 @@
   }
 
   globalThis.PanoRoute = { tidy, connect, shift };
+})();
+
+/* ---------- Bağlı kabloyu sürükleme ---------- */
+(() => {
+  "use strict";
+
+  const STUB = 20; // Uçtaki parça sürüklenince uçtan düz çıkan pay.
+
+  // Dik açılı kablonun index'inci parçasını kendine dik yönde kaydırır; uçlar yerinde kalır.
+  function dragSegment(points, index, dx, dy) {
+    const out = points.map((point) => [point[0], point[1]]);
+    const a = out[index];
+    const b = out[index + 1];
+    const horizontal = Math.abs(a[1] - b[1]) < 0.5;
+    const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    // Çok kısa parçada pay bırakılmaz; yoksa kırık 0,5 px altında kalıp açıyı bozar.
+    const stub = length < 8 ? 0 : Math.min(STUB, length / 4);
+    const unit = [(b[0] - a[0]) / (length || 1), (b[1] - a[1]) / (length || 1)];
+    const atStart = index === 0;
+    const atEnd = index === out.length - 2;
+    let first = index;
+    if (atEnd) {
+      const bend = [b[0] - unit[0] * stub, b[1] - unit[1] * stub];
+      out.splice(out.length - 1, 0, bend, [bend[0], bend[1]]);
+    }
+    if (atStart) {
+      const bend = [a[0] + unit[0] * stub, a[1] + unit[1] * stub];
+      out.splice(1, 0, bend, [bend[0], bend[1]]);
+      first += 2;
+    }
+    [out[first], out[first + 1]].forEach((point) => {
+      if (horizontal) point[1] += dy;
+      else point[0] += dx;
+    });
+    return out;
+  }
+
+  // Serbest çizimi tutulan noktadan esnetir; uçlara doğru etki sıfırlanır.
+  function bend(points, index, grab, dx, dy) {
+    const out = [...points.slice(0, index + 1), grab, ...points.slice(index + 1)];
+    const lengths = [0];
+    for (let i = 1; i < out.length; i += 1) {
+      lengths.push(lengths[i - 1] + Math.hypot(out[i][0] - out[i - 1][0], out[i][1] - out[i - 1][1]));
+    }
+    const total = lengths[lengths.length - 1];
+    const held = lengths[index + 1];
+    return out.map((point, i) => {
+      const weight = lengths[i] <= held ? lengths[i] / (held || 1) : (total - lengths[i]) / (total - held || 1);
+      return [point[0] + dx * weight, point[1] + dy * weight];
+    });
+  }
+
+  Object.assign(globalThis.PanoRoute, { dragSegment, bend });
 })();

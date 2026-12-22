@@ -156,6 +156,7 @@
   let checkedSnapshot = null;
   let ortho = true;
   let deviceDrag = null;
+  let wireDrag = null;
   let paletteDrag = null;
   let toastTimer = 0;
   let saveTimer = 0;
@@ -754,7 +755,7 @@
       activeWire.cursor = clampPoint(pointFromEvent(event));
       return;
     }
-    if (deviceDrag || paletteDrag) return;
+    if (deviceDrag || wireDrag || paletteDrag) return;
 
     const terminalElement = event.target.closest ? event.target.closest(".terminal") : null;
     if (terminalElement) {
@@ -788,13 +789,8 @@
         return;
       }
       const hit = findWireHit(point.x, point.y);
-      if (hit) {
-        const before = snapshot();
-        const junction = tapWire(hit);
-        startWire(event, junction, linkTo(junction), { before, axis: hit.axis });
-      } else {
-        toast("Kabloyu bir bağlantı noktasından ya da başka bir kablonun üzerinden başlat.");
-      }
+      if (hit) startWireDrag(event, hit, true);
+      else toast("Kabloyu bir bağlantı noktasından ya da başka bir kablonun üzerinden başlat.");
       return;
     }
 
@@ -808,8 +804,13 @@
     } else {
       const point = pointFromEvent(event);
       const wire = hitTestWire(point.x, point.y);
-      if (wire) setSelectedWire(wire.id);
-      else setSelected(null);
+      if (wire) {
+        setSelectedWire(wire.id);
+        const hit = findWireHit(point.x, point.y);
+        if (hit) startWireDrag(event, hit, false);
+      } else {
+        setSelected(null);
+      }
     }
   }
 
@@ -820,7 +821,7 @@
   }
 
   function onBoardPointerMove(event) {
-    if (simulating || settings.tool !== "select" || activeWire || deviceDrag || paletteDrag) {
+    if (simulating || activeWire || deviceDrag || wireDrag || paletteDrag) {
       dom.board.classList.remove("wire-hover");
       return;
     }
@@ -829,8 +830,8 @@
       return;
     }
     const point = pointFromEvent(event);
-    const wire = hitTestWire(point.x, point.y);
-    dom.board.classList.toggle("wire-hover", Boolean(wire));
+    const overTerminal = settings.tool === "wire" && nearestTerminal(point.x, point.y);
+    dom.board.classList.toggle("wire-hover", !overTerminal && Boolean(findWireHit(point.x, point.y)));
   }
 
   function startWireFromTerminal(event, terminalElement) {
@@ -1213,6 +1214,73 @@
     });
   }
 
+  /* ---------- Bağlı kabloyu taşıma ---------- */
+
+  // tapOnClick: kıpırdatmadan bırakılırsa ek yapılıp yeni kablo başlar.
+  function startWireDrag(event, hit, tapOnClick) {
+    event.preventDefault();
+    const point = pointFromEvent(event);
+    wireDrag = {
+      hit,
+      tapOnClick,
+      pointerId: event.pointerId,
+      start: point,
+      original: hit.wire.points,
+      before: snapshot(),
+      moved: false
+    };
+    window.addEventListener("pointermove", onWireDragMove);
+    window.addEventListener("pointerup", onWireDragUp);
+    window.addEventListener("pointercancel", onWireDragUp);
+  }
+
+  function onWireDragMove(event) {
+    if (!wireDrag || event.pointerId !== wireDrag.pointerId) return;
+    event.preventDefault();
+    const point = clampPoint(pointFromEvent(event));
+    const dx = point.x - wireDrag.start.x;
+    const dy = point.y - wireDrag.start.y;
+    if (!wireDrag.moved && Math.hypot(dx, dy) < 4) return;
+    wireDrag.moved = true;
+    const { wire, index, point: grab } = wireDrag.hit;
+    const points = wire.ortho
+      ? PanoRoute.dragSegment(wireDrag.original, index, dx, dy)
+      : PanoRoute.bend(wireDrag.original, index, grab, dx, dy);
+    wire.points = points.map(([x, y]) => [round1(clamp(x, 0, BOARD_W)), round1(clamp(y, 0, BOARD_H))]);
+    scheduleWireRender();
+  }
+
+  function endWireDrag() {
+    const drag = wireDrag;
+    wireDrag = null;
+    window.removeEventListener("pointermove", onWireDragMove);
+    window.removeEventListener("pointerup", onWireDragUp);
+    window.removeEventListener("pointercancel", onWireDragUp);
+    return drag;
+  }
+
+  function onWireDragUp(event) {
+    if (!wireDrag || event.pointerId !== wireDrag.pointerId) return;
+    const drag = endWireDrag();
+    const { wire, axis } = drag.hit;
+    if (drag.moved) {
+      if (wire.ortho) wire.points = PanoRoute.tidy(wire.points);
+      if (commit(drag.before)) renderAll(); else renderWires();
+    } else if (drag.tapOnClick && event.type !== "pointercancel") {
+      const junction = tapWire(drag.hit);
+      startWire(event, junction, linkTo(junction), { before: drag.before, axis });
+      activeWirePointerId = null;
+      activeWire.opening = false;
+    }
+  }
+
+  function cancelWireDrag() {
+    if (!wireDrag) return;
+    const drag = endWireDrag();
+    drag.hit.wire.points = drag.original;
+    renderWires();
+  }
+
   /* ---------- Kablo çizimi ---------- */
 
   /*
@@ -1298,6 +1366,14 @@
     }
     activeWire.cursor = point;
     if (activeWire.ortho) {
+      const start = activeWire.points[0];
+      if (activeWire.points.length === 1 && Math.hypot(point.x - start[0], point.y - start[1]) <= TERMINAL_SNAP) {
+        activeWire.axis = activeWire.axis === "x" ? "y" : "x";
+        activeWire.chosen = true; // Güzergâh artık kullanıcının seçtiği yönde başlar.
+        toast(activeWire.axis === "x" ? "Başlangıç yönü: yatay" : "Başlangıç yönü: düşey");
+        renderWires();
+        return;
+      }
       const last = activeWire.points[activeWire.points.length - 1];
       const corner = alongAxis(last, point, activeWire.axis);
       if (Math.hypot(corner[0] - last[0], corner[1] - last[1]) > 4) activeWire.points.push(corner);
@@ -1334,7 +1410,8 @@
     const end = [round1(target.x), round1(target.y)];
     if (!wire.ortho) return [...wire.points.slice(0, wire.points.length > 1 ? -1 : 1), end];
     const last = wire.points[wire.points.length - 1];
-    const startSide = wire.tapAxis ? sideToward(wire.tapAxis, last, end) : linkSide(wire.from);
+    let startSide = wire.tapAxis ? sideToward(wire.tapAxis, last, end) : linkSide(wire.from);
+    if (wire.chosen) startSide = sideToward(wire.axis === "x" ? "y" : "x", last, end);
     const endSide = sides.end || (target.componentId ? linkSide(linkTo(target)) : null);
     // Köşe konmadıysa güzergâh uçların yönüne göre kurulur.
     const path = wire.points.length === 1
@@ -1345,7 +1422,7 @@
 
   function connectWire(target, sides) {
     const points = routeTo(activeWire, target, sides);
-    const { cursor, axis, opening, tapAxis, ...wire } = activeWire;
+    const { cursor, axis, opening, tapAxis, chosen, ...wire } = activeWire;
     wire.points = wire.ortho ? points : cleanWirePath(points);
     wire.to = linkTo(target);
     const before = activeWireBefore;
@@ -2323,7 +2400,7 @@
   }
 
   function undo() {
-    if (simulating || historyIndex <= 0 || activeWire || deviceDrag || paletteDrag) return;
+    if (simulating || historyIndex <= 0 || activeWire || wireDrag || deviceDrag || paletteDrag) return;
     historyIndex -= 1;
     applySnapshot(history[historyIndex]);
     updateHistoryUi();
@@ -2332,7 +2409,7 @@
   }
 
   function redo() {
-    if (simulating || historyIndex >= history.length - 1 || activeWire || deviceDrag || paletteDrag) return;
+    if (simulating || historyIndex >= history.length - 1 || activeWire || wireDrag || deviceDrag || paletteDrag) return;
     historyIndex += 1;
     applySnapshot(history[historyIndex]);
     updateHistoryUi();
@@ -2505,6 +2582,10 @@
         finishPaletteDragWithoutAction();
         return;
       }
+      if (wireDrag) {
+        cancelWireDrag();
+        return;
+      }
       if (activeWire) {
         abandonWire();
         return;
@@ -2543,6 +2624,7 @@
   }
 
   function cancelDragGestures() {
+    cancelWireDrag();
     if (deviceDrag) {
       window.removeEventListener("pointermove", onDevicePointerMove);
       window.removeEventListener("pointerup", onDevicePointerUp);

@@ -783,8 +783,8 @@ kbd {
   cursor: crosshair;
 }
 
-.board[data-tool="select"].wire-hover {
-  cursor: pointer;
+.board[data-tool].wire-hover {
+  cursor: move;
 }
 
 .board[data-tool="wire"] .component-layer {
