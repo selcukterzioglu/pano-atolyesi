@@ -2134,3 +2134,19 @@ kbd {
   .panel-left .palette-item { padding-left: 2px; padding-right: 2px; }
   .panel-left .palette-art { width: 46px; height: 46px; }
 }
+
+/* ---------- Dik açı ve kablo modunda taşıma ---------- */
+
+.board[data-tool="wire"] .device-hit { pointer-events: auto; }
+.board.placing .device-hit { cursor: copy; }
+
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.check-row input { width: 15px; height: 15px; margin: 0; accent-color: var(--amber); }

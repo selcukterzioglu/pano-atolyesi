@@ -6,6 +6,9 @@
   const BOARD_H = 740;
   const STORAGE_KEY = "pano-atolyesi-v1";
   const PREVIOUS_KEY = "pano-atolyesi-onceki";
+  const ORTHO_KEY = "pano-atolyesi-dik";
+  const CORNER_RADIUS = 12;
+  const ORTHO_TOLERANCE = 22;
   const TASK_KEY = "pano-atolyesi-gorevler";
   const HISTORY_LIMIT = 80;
   const SNAP_PAD = 12;
@@ -163,6 +166,7 @@
   let pressedButtonId = null;
   let taskProgress = { selected: "", done: [] };
   let checkedSnapshot = null;
+  let ortho = true;
   let deviceDrag = null;
   let paletteDrag = null;
   let toastTimer = 0;
@@ -225,7 +229,7 @@
       "placementBanner", "placementName", "colorName", "widthRange", "widthValue",
       "swatchGrid", "wirePreview", "previewCanvas", "selectionSection", "selectionDivider", "selectionHint",
       "boardEmpty", "scopeNote", "scopeNoteText", "selectionIcon", "selectionName", "deleteSelected",
-      "demoBtn", "pngBtn", "printBtn", "printSheet", "restoreBtn", "clearBtn", "toast", "powerBtn", "powerText", "simSection", "simList",
+      "demoBtn", "orthoToggle", "pngBtn", "printBtn", "printSheet", "restoreBtn", "clearBtn", "toast", "powerBtn", "powerText", "simSection", "simList",
       "taskCount", "taskSelect", "taskDetail", "taskText", "taskParts", "taskCheck", "taskResult",
       "paletteGhost", "paletteScroll"
     ].forEach((id) => {
@@ -418,6 +422,7 @@
         color: COLORS[wire.color] ? wire.color : "brown",
         width: clamp(Math.round(Number(wire.width) || 5), 1, 12),
         points,
+        ortho: wire.ortho === true,
         from: normalizeLink(wire.from, points[0], components),
         to: normalizeLink(wire.to, points[points.length - 1], components)
       });
@@ -522,6 +527,20 @@
     dom.demoBtn.addEventListener("click", loadDemo);
     dom.restoreBtn.addEventListener("click", restorePrevious);
     dom.pngBtn.addEventListener("click", downloadImage);
+    try {
+      ortho = localStorage.getItem(ORTHO_KEY) !== "0";
+    } catch (error) {
+      /* Kayıt okunamazsa dik açı açık kalır. */
+    }
+    dom.orthoToggle.checked = ortho;
+    dom.orthoToggle.addEventListener("change", () => {
+      ortho = dom.orthoToggle.checked;
+      try {
+        localStorage.setItem(ORTHO_KEY, ortho ? "1" : "0");
+      } catch (error) {
+        toast("Tercih kaydedilemedi.");
+      }
+    });
     dom.printBtn.addEventListener("click", printBoard);
     dom.widthRange.addEventListener("input", (event) => setWidth(event.target.value));
     ["change", "pointerup", "pointercancel", "blur"].forEach((type) => {
@@ -744,6 +763,17 @@
     }
 
     if (settings.tool === "wire") {
+      // Elemanın gövdesinden tutulursa taşınır; boş yerden tutulursa kablo çizilir.
+      const body = event.target.closest ? event.target.closest(".device-hit") : null;
+      if (body) {
+        const element = body.closest(".device");
+        const component = state.components.find((item) => item.id === element.dataset.id);
+        if (!component) return;
+        event.preventDefault();
+        setSelected(null);
+        startDeviceDrag(event, component, element);
+        return;
+      }
       startWire(event);
       return;
     }
@@ -1076,6 +1106,7 @@
       color: settings.color,
       width: settings.width,
       points: [[round1(point.x), round1(point.y)]],
+      ortho,
       from: startTerminal ? { ...startTerminal } : nearStart ? linkTo(nearStart) : null,
       to: null
     };
@@ -1144,6 +1175,8 @@
       activeWire = finished;
       activeWirePointerId = null;
       activeWirePinned = true;
+      // Tıkla-bağla: dik açıda farenin izi değil yalnız iki uç kullanılır.
+      finished.direct = true;
       window.addEventListener("pointermove", onPinnedWireMove);
       renderWires();
       updateEmptyHint();
@@ -1190,13 +1223,42 @@
 
   function finishWire(wire, before) {
     if (wire.points.length > 1 && pathLength(wire.points) > 7) {
-      wire.points = cleanWirePath(wire.points);
+      wire.points = wire.ortho ? orthoPoints(wire) : cleanWirePath(wire.points);
+      delete wire.direct;
       state.wires.push(wire);
       selectedId = null;
       selectedWireId = null;
       commit(before);
     }
     renderAll();
+  }
+
+  function linkSide(link) {
+    if (!link) return null;
+    const component = state.components.find((item) => item.id === link.componentId);
+    const terminal = component && TERMINAL_LAYOUTS[component.kind].find((item) => item.id === link.terminalId);
+    return terminal ? terminalSide(terminal) : null;
+  }
+
+  // Ham çizim izinden dik açılı güzergâh.
+  function orthoPoints(wire) {
+    const trail = wire.points;
+    const anchors = wire.direct || trail.length < 3
+      ? [trail[0], trail[trail.length - 1]]
+      : simplifyRdp(trail, ORTHO_TOLERANCE);
+    return PanoRoute.build(anchors, linkSide(wire.from), linkSide(wire.to))
+      .map((point) => [round1(point[0]), round1(point[1])]);
+  }
+
+  // Çizim sürerken görünen hal; uca yaklaşınca oraya oturmuş gibi gösterilir.
+  function previewWire(wire) {
+    if (!wire.ortho || wire.points.length < 2) return wire;
+    const last = wire.points[wire.points.length - 1];
+    const near = nearestTerminal(last[0], last[1], wire.from);
+    const draft = near
+      ? { ...wire, points: [...wire.points.slice(0, -1), [near.x, near.y]], to: linkTo(near) }
+      : wire;
+    return { ...wire, points: orthoPoints(draft) };
   }
 
   function onPinnedWireMove(event) {
@@ -1253,6 +1315,8 @@
     if (!deviceDrag || event.pointerId !== deviceDrag.pointerId) return;
     event.preventDefault();
     const point = clampPoint(pointFromEvent(event));
+    // Tıklamadaki küçük titreme elemanı yerinden oynatmasın.
+    if (!deviceDrag.moved && Math.hypot(point.x - deviceDrag.startX, point.y - deviceDrag.startY) < 3) return;
     let x = deviceDrag.originX + (point.x - deviceDrag.startX);
     let y = deviceDrag.originY + (point.y - deviceDrag.startY);
     x = clamp(x, 0, BOARD_W);
@@ -1280,6 +1344,11 @@
     drag.wires.forEach(({ wire, points }) => {
       const atStart = wire.from && wire.from.componentId === drag.id ? 1 : 0;
       const atEnd = wire.to && wire.to.componentId === drag.id ? 1 : 0;
+      if (wire.ortho) {
+        wire.points = PanoRoute.shift(points, atStart ? [dx, dy] : [0, 0], atEnd ? [dx, dy] : [0, 0])
+          .map((point) => [round1(clamp(point[0], 0, BOARD_W)), round1(clamp(point[1], 0, BOARD_H))]);
+        return;
+      }
       const total = pathLength(points) || 1;
       let travelled = 0;
       wire.points = points.map((point, index) => {
@@ -1313,6 +1382,7 @@
     hideSnap();
 
     if (drag.moved) {
+      drag.wires.forEach(({ wire }) => { if (wire.ortho) wire.points = PanoRoute.tidy(wire.points); });
       const changed = commit(drag.before);
       if (changed) renderAll();
     }
@@ -1745,6 +1815,7 @@
 
   function terminalSide(terminal) {
     if (terminal.y > 0.9) return "bottom";
+    if (terminal.y < 0.1) return "top";
     return terminal.x < 0.5 ? "left" : "right";
   }
 
@@ -1950,7 +2021,7 @@
       if (wire.id === selectedWireId) drawWireSelection(context, wire);
       drawWire(context, wire);
     });
-    if (activeWire) drawWire(context, activeWire);
+    if (activeWire) drawWire(context, previewWire(activeWire));
   }
 
   function drawWireSelection(context, wire) {
@@ -1959,7 +2030,7 @@
     context.lineJoin = "round";
     context.strokeStyle = "rgba(255, 240, 210, 0.2)";
     context.lineWidth = wire.width + 6;
-    traceWire(context, wire.points);
+    traceWire(context, wire);
     context.stroke();
     context.restore();
   }
@@ -1972,12 +2043,12 @@
 
     context.strokeStyle = "rgba(10, 7, 3, 0.28)";
     context.lineWidth = wire.width + 1.5;
-    traceWire(context, wire.points);
+    traceWire(context, wire);
     context.stroke();
 
     context.strokeStyle = color.value;
     context.lineWidth = wire.width;
-    traceWire(context, wire.points);
+    traceWire(context, wire);
     context.stroke();
 
     if (color.pattern) {
@@ -1990,10 +2061,26 @@
     context.restore();
   }
 
-  function traceWire(context, points) {
+  function traceWire(context, wire) {
+    const points = wire.points;
     if (!points.length) return;
     context.beginPath();
     context.moveTo(points[0][0], points[0][1]);
+
+    if (wire.ortho) {
+      for (let index = 1; index < points.length - 1; index += 1) {
+        const [previous, corner, next] = [points[index - 1], points[index], points[index + 1]];
+        const radius = Math.min(
+          CORNER_RADIUS,
+          Math.hypot(corner[0] - previous[0], corner[1] - previous[1]) / 2,
+          Math.hypot(next[0] - corner[0], next[1] - corner[1]) / 2
+        );
+        context.arcTo(corner[0], corner[1], next[0], next[1], radius);
+      }
+      const end = points[points.length - 1];
+      context.lineTo(end[0], end[1]);
+      return;
+    }
 
     if (points.length === 2) {
       context.lineTo(points[1][0], points[1][1]);
@@ -2169,7 +2256,7 @@
               y: points[index].y,
               mark: terminal.mark,
               dx: side === "left" ? -1 : side === "right" ? 1 : 0,
-              dy: side === "bottom" ? 1 : 0
+              dy: side === "bottom" ? 1 : side === "top" ? -1 : 0
             };
           })
         };
