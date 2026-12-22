@@ -4,14 +4,15 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { withBrowser } from "./tarayici.mjs";
 
-const COLUMNS = [71, 191, 311, 431, 551]; // eşit aralıklı, orta sütun panonun ortası
-const [FAR_LEFT, LEFT, CENTER, RIGHT, FAR_RIGHT] = COLUMNS;
+const CENTER = 311; // panonun ortası
+const COLUMNS = [101, 241, 381, 521]; // kasa sütunları, 140 px eşit aralıklı
+const [FAR_LEFT, , , FAR_RIGHT] = COLUMNS;
 const BUAT_ROWS = [80, 330, 580];
 const KASA_ROWS = [205, 455];
 
 const HOLES = [
   ...BUAT_ROWS.map((y) => [CENTER, y, 44]),
-  ...KASA_ROWS.flatMap((y) => [FAR_LEFT, LEFT, RIGHT, FAR_RIGHT].map((x) => [x, y, 29])),
+  ...KASA_ROWS.flatMap((y) => COLUMNS.map((x) => [x, y, 29])),
   ...BUAT_ROWS.flatMap((y) => [FAR_LEFT, FAR_RIGHT].map((x) => [x, y, 10])), // alıcılar
   [CENTER, 675, 10], [CENTER, 712, 10] // enerji girişi
 ];

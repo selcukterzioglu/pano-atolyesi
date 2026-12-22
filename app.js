@@ -125,10 +125,10 @@
   const HOLES = [
     // Buatlar (orta sütun)
     ...[80, 330, 580].map((y) => ({ x: 311, y, r: 44 })),
-    // Kasalar: iki yanda ikişer
-    ...[205, 455].flatMap((y) => [71, 191, 431, 551].map((x) => ({ x, y, r: 29 }))),
+    // Kasalar: iki yanda ikişer, eşit aralıklı
+    ...[205, 455].flatMap((y) => [101, 241, 381, 521].map((x) => ({ x, y, r: 29 }))),
     // Alıcı çıkışları
-    ...[80, 330, 580].flatMap((y) => [71, 551].map((x) => ({ x, y, r: 10 }))),
+    ...[80, 330, 580].flatMap((y) => [101, 521].map((x) => ({ x, y, r: 10 }))),
     // Enerji girişi
     { x: 311, y: 675, r: 10 },
     { x: 311, y: 712, r: 10 }
@@ -234,8 +234,8 @@
     const components = [
       { id: uid(), kind: "enerji", x: 311, y: 675 },
       { id: uid(), kind: "buat", x: 311, y: 580 },
-      { id: uid(), kind: "anahtar", x: 191, y: 455 },
-      { id: uid(), kind: "lamba", x: 551, y: 330 }
+      { id: uid(), kind: "anahtar", x: 241, y: 455 },
+      { id: uid(), kind: "lamba", x: 521, y: 330 }
     ];
 
     const [enerji, buat, anahtar, lamba] = components;
@@ -256,11 +256,11 @@
     const wires = [
       // Faz: enerji L -> buat -> anahtar
       link([enerji, "sol"], [buat, "sol"], (a, b) => [[234, a.y], [234, b.y]], "brown"),
-      link([buat, "sol"], [anahtar, "sol"], (a, b) => [[132, a.y], [132, b.y]], "brown"),
+      link([buat, "sol"], [anahtar, "sol"], (a, b) => [[180, a.y], [180, b.y]], "brown"),
       // Anahtarlanmış faz: anahtar -> lamba
-      link([anahtar, "sag"], [lamba, "sol"], (a, b) => [[251, a.y], [251, 393], [478, 393], [478, b.y]], "black"),
+      link([anahtar, "sag"], [lamba, "sol"], (a, b) => [[300, a.y], [300, 393], [452, 393], [452, b.y]], "black"),
       // Nötr: lamba -> enerji N
-      link([lamba, "sag"], [enerji, "sag"], (a, b) => [[604, a.y], [604, b.y]], "blue")
+      link([lamba, "sag"], [enerji, "sag"], (a, b) => [[590, a.y], [590, b.y]], "blue")
     ];
 
     return { name: "Örnek aydınlatma", components, wires };

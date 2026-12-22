@@ -49,7 +49,7 @@ Ahşap zemin üzerinde, 622 × 740 px tasarım ölçüsünde, orta eksene göre 
 | Delik | Adet | Yer |
 | --- | --- | --- |
 | Büyük | 3 buat | Orta sütun |
-| Orta | 8 kasa (anahtar, priz…) | İki yanda ikişer, iki sıra; sütun aralıkları eşit |
+| Orta | 8 kasa (anahtar, priz…) | İki yanda ikişer, iki sıra; dört sütun eşit aralıklı |
 | Küçük | 6 alıcı çıkışı (lamba, zil, kapı otomatiği…) | En dış sütunlar, buat sıraları |
 | Küçük | 2 enerji girişi | En altta, ortada |
 
