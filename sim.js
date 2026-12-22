@@ -51,17 +51,26 @@
     const net = netFinder(wires, components.flatMap((component) =>
       closedPairs(component.kind, positions.get(component.id) || 0).map(([a, b]) => [component.id, a, b])));
 
-    const sources = components.filter((component) => component.kind === "enerji");
-    const netsOf = (terminalId) => new Set(sources.map((source) => net(source.id, terminalId)));
-    const phase = netsOf("sol");
-    const neutral = netsOf("sag");
-    const earth = netsOf("alt");
+    // 220V: sol faz, sag nötr, alt toprak. 12V: sol artı, sag eksi.
+    const netsOf = (kind, terminalId) => new Set(components
+      .filter((component) => component.kind === kind)
+      .map((source) => net(source.id, terminalId)));
+    const systems = ["enerji", "enerji12"].map((kind) => ({ phase: netsOf(kind, "sol"), neutral: netsOf(kind, "sag") }));
+    const [mains, low] = systems;
+    const earth = netsOf("enerji", "alt");
+    const meets = (a, b) => [...a].some((item) => b.has(item));
+    const all = (system) => new Set([...system.phase, ...system.neutral]);
+    const sources = components.filter((component) => component.kind === "enerji" || component.kind === "enerji12");
 
     let short = null;
-    phase.forEach((net) => {
-      if (neutral.has(net)) short = "faz-nötr";
-      else if (earth.has(net) && !short) short = "faz-toprak";
-    });
+    if (meets(mains.phase, mains.neutral)) short = "faz-nötr";
+    else if (meets(mains.phase, earth)) short = "faz-toprak";
+    else if (meets(low.phase, low.neutral)) short = "12V artı-eksi";
+    else if (meets(new Set([...all(mains), ...earth]), all(low))) short = "220V-12V karışması";
+    const phase = new Set([...mains.phase, ...low.phase]);
+    const neutral = new Set([...mains.neutral, ...low.neutral]);
+    // Alıcı, iki ucu aynı kaynağın iki kutbuna bağlıysa çalışır.
+    const fed = ([a, b]) => systems.some((s) => (s.phase.has(a) && s.neutral.has(b)) || (s.phase.has(b) && s.neutral.has(a)));
 
     const loads = components
       .filter((component) => LOAD_KINDS.includes(component.kind))
@@ -75,6 +84,7 @@
         else if (!phases && !neutrals) status = "no-supply";
         else if (!phases) status = "no-phase";
         else if (!neutrals) status = "no-neutral";
+        else if (!fed(ends)) status = "mixed";
         const earthed = component.kind === "priz" && earth.has(net(component.id, "alt"));
         return { id: component.id, kind: component.kind, status, earthed };
       });

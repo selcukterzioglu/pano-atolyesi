@@ -16,7 +16,7 @@ Program her açılışta temiz ve boş panoyla gelir. Denemek için sağdaki **�
 
 ## Neler var
 
-- **Elemanlar:** Buton, zil, adi anahtar, komütatör anahtar, vaviyen anahtar, ara vaviyen, sigorta, lamba, kapı otomatiği, priz, enerji girişi ve ek noktası. Kasa ve buat ayrı eleman değildir; panonun delikleridir. Anahtar türleri simgelerinden ayırt edilir.
+- **Elemanlar:** Palet dört bölümdür. **Alıcılar:** zil, lamba, kapı otomatiği, priz. **Anahtarlar:** adi, komütatör, vaviyen, ara vaviyen, buton. **Kaynaklar:** 220V (faz, nötr, toprak) ve 12V (artı, eksi). **Bağlantı:** ek noktası. Kasa ve buat panonun delikleridir.
 - **Yerleştirme:** Elemanı paletten panoya sürükleyin ya da tıklayıp panoda bir noktaya tıklayın. Deliklere yakın bırakılan elemanlar delik merkezine yapışır.
 - **Bağlantı noktaları:** Her elemanın kablo uçları görünür. Adi anahtarda 2, komütatör ve vaviyen anahtarda 3 uç vardır. Enerji girişinde soldaki Faz (L), sağdaki Nötr (N), alttaki Toprak (PE) ucudur.
 - **Kablo çizimi:** Kablo bir bağlantı noktasından başlar ve başka bir noktaya bağlanana kadar açık kalır. Bağlanmadan Esc’ye basılır ya da pano dışına tıklanırsa iptal olur. Dik açıda boş yere her tıklama köşe koyar ve yönü yatay/düşey arasında değiştirir; serbest çizimde kablo farenin izini takip eder.
@@ -24,10 +24,10 @@ Program her açılışta temiz ve boş panoyla gelir. Denemek için sağdaki **�
 - **Renk:** Kahverengi (L), siyah, mavi (N), sarı-yeşil (PE), kırmızı, gri, turuncu, beyaz. Sarı-yeşil hat, toprak kablosu gibi çizilir. Renk listesi seçili kablonun rengini gösterir; seçim yoksa yeni çizgileri etkiler.
 - **Kalınlık:** 1–12 px arası sürgü. Seçili kablo varsa onun kalınlığını değiştirir.
 - **Düzenleme:** Yeni çizilen kablo seçilmez; renk ve kalınlık sonraki çizgilere uygulanır. Mevcut bir hattı veya elemanı değiştirmek için “Seç” aracını kullanın. Elemanı gövdesinden sürükleyerek her iki araçta da taşıyabilirsiniz; kabloda renk/kalınlık değiştirin. Sağ paneldeki çöp kutusu veya Delete tuşu seçiliyi kaldırır.
+- **12V:** 220V ve 12V ayrı devrelerdir. Alıcı iki ucu aynı kaynağa bağlıysa çalışır; iki kaynak birbirine değerse kısa devre sayılır. Görevler 220V kaynakla yapılır.
 - **Simülasyon:** **Enerji ver** düğmesiyle devre denenir. Adi, komütatör ve vaviyen anahtarlar tıklayınca konum değiştirir; buton basılı tutulduğu sürece kapalıdır. Faz ve nötrü tamamlanan lamba, zil, kapı otomatiği ve priz etkinleşir; eksik olan sağ panelde yazar. Faz–nötr veya faz–toprak kısa devresinde enerji kesilir. Aynı uca gelen kablolar birbirine bağlıdır; bir elemanın farklı uçları birbirine bağlı değildir. Simülasyonda düzenleme kapalıdır (çıkış: Esc).
 - **Görevler:** Sağ paneldeki listeden bir görev seçilir (adi anahtarlı lamba, topraklı priz, butonla zil, iki butonla kapı otomatiği, komütatör, vaviyen). **Kontrol et** tüm anahtar konumlarını dener; kablo güzergâhı serbesttir. Görev seçiliyken **Örnek düzeni yükle** düğmesi kapalıdır. Panoda yalnızca görevde istenen cihazlar bulunmalıdır (ek noktası serbest). Yanlış kablo rengi görevi engellemez, ipucu olarak gösterilir. Tamamlanan görevler tarayıcıda saklanır.
 - **Çıktı:** **PNG olarak indir** ve **Yazdır** düğmeleri panoyu ad, tarih ve malzeme listesiyle tek görüntüye çizer.
-- **Sigorta:** Simülasyonda kısa devreyi kesebiliyorsa sigorta atar; tıklayınca yeniden kurulur. Sigortalı lamba ve ara vaviyen görevleri de vardır; sigorta diğer görevlerde de kullanılabilir.
 - **Kablo taşıma:** Bağlı bir kablonun parçasından tutup sürükleyin; dik açılı kabloda parça kendine dik yönde kayar, uçlar bağlı kalır. Serbest çizim tutulan yerden esner. Sürüklemeden tıklamak ek yapar.
 - **Başlangıç yönü:** Kablo başladıktan sonra başlangıç noktasına tekrar tıklamak yönü yatay/düşey arasında değiştirir.
 - **Ek yapma:** Ek yalnızca buat ve kasa deliklerinin içinde yapılır; kablonun delikten geçen kısmına tıklayın (gerekirse parçayı deliğin içine sürükleyin). Bir kablonun üzerine tıklayınca orada ek oluşur ve yeni kablo oradan başlar; açık bir kabloyu başka bir kablonun üzerinde bitirmek de ek yapar. Ekten çıkan kol silinince ek kalkar ve ana hat yeniden birleşir.

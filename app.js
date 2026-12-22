@@ -13,25 +13,31 @@
   const SNAP_PAD = 12;
 
   const COMPONENTS = {
-    buton: { name: "Buton", symbol: "sym-buton", size: 76, group: "devices" },
-    zil: { name: "Zil", symbol: "sym-zil", size: 80, group: "devices" },
-    anahtar: { name: "Adi anahtar", symbol: "sym-anahtar", size: 76, group: "devices" },
-    komitator: { name: "Komütatör anahtar", symbol: "sym-komitator", size: 76, group: "devices" },
-    vaviyen: { name: "Vaviyen anahtar", symbol: "sym-vaviyen", size: 76, group: "devices" },
-    ara: { name: "Ara vaviyen", symbol: "sym-ara", size: 76, group: "devices" },
-    lamba: { name: "Lamba", symbol: "sym-lamba", size: 80, group: "devices" },
-    kapi: { name: "Kapı otomatiği", symbol: "sym-kapi", size: 76, group: "devices" },
-    priz: { name: "Priz", symbol: "sym-priz", size: 78, group: "devices" },
-    buat: { name: "Buat", symbol: "sym-buat", size: 112, group: "connection" },
-    kasa: { name: "Kasa", symbol: "sym-kasa", size: 80, group: "connection" },
-    enerji: { name: "Enerji girişi", symbol: "sym-enerji", size: 68, group: "connection" },
-    sigorta: { name: "Sigorta", symbol: "sym-sigorta", size: 70, group: "connection" },
+    buton: { name: "Buton", symbol: "sym-buton", size: 76, group: "switches" },
+    zil: { name: "Zil", symbol: "sym-zil", size: 80, group: "loads" },
+    anahtar: { name: "Adi anahtar", symbol: "sym-anahtar", size: 76, group: "switches" },
+    komitator: { name: "Komütatör anahtar", symbol: "sym-komitator", size: 76, group: "switches" },
+    vaviyen: { name: "Vaviyen anahtar", symbol: "sym-vaviyen", size: 76, group: "switches" },
+    ara: { name: "Ara vaviyen", symbol: "sym-ara", size: 76, group: "switches" },
+    lamba: { name: "Lamba", symbol: "sym-lamba", size: 80, group: "loads" },
+    kapi: { name: "Kapı otomatiği", symbol: "sym-kapi", size: 76, group: "loads" },
+    priz: { name: "Priz", symbol: "sym-priz", size: 78, group: "loads" },
+    buat: { name: "Buat", symbol: "sym-buat", size: 112 },
+    kasa: { name: "Kasa", symbol: "sym-kasa", size: 80 },
+    enerji: { name: "220V kaynak", boardLabel: "220V", symbol: "sym-enerji", size: 68, group: "sources" },
+    sigorta: { name: "Sigorta", symbol: "sym-sigorta", size: 70 },
+    enerji12: { name: "12V kaynak", boardLabel: "12V", symbol: "sym-enerji12", size: 68, group: "sources" },
     ek: { name: "Ek noktası", boardLabel: "Ek", symbol: "sym-ek", size: 30, group: "connection" }
   };
 
-  const DEVICE_KINDS = ["buton", "zil", "anahtar", "komitator", "vaviyen", "ara", "lamba", "kapi", "priz"];
-  // Kasa ve buat panonun delikleridir; tanımları eski kayıtlar açılsın diye durur.
-  const CONNECTION_KINDS = ["enerji", "sigorta", "ek"];
+  // Paletteki bölümler ve sıraları. Grubu olmayan elemanlar (buat, kasa, sigorta)
+  // yalnızca eski kayıtlar açılsın diye tanımlıdır.
+  const PALETTE = {
+    loads: ["zil", "lamba", "kapi", "priz"],
+    switches: ["anahtar", "komitator", "vaviyen", "ara", "buton"],
+    sources: ["enerji", "enerji12"],
+    connection: ["ek"]
+  };
 
   /* Elemanların kablo bağlantı noktaları; x/y, ikon kutusuna göre 0-1 arasıdır. */
   const TERMINAL_LAYOUTS = {
@@ -94,6 +100,10 @@
     sigorta: [
       { id: "sol", label: "Giriş", x: 0.05, y: 0.5 },
       { id: "sag", label: "Çıkış", x: 0.95, y: 0.5 }
+    ],
+    enerji12: [
+      { id: "sol", label: "Artı (+)", mark: "+", x: 0.05, y: 0.5 },
+      { id: "sag", label: "Eksi (−)", mark: "−", x: 0.95, y: 0.5 }
     ],
     ek: [{ id: "o", label: "Ek", x: 0.5, y: 0.5 }]
   };
@@ -213,7 +223,7 @@
   function cacheDom() {
     [
       "projectName", "saveState", "saveText", "undoBtn", "redoBtn", "loadBtn", "saveBtn",
-      "fileInput", "devicesPalette", "connectionPalette", "wireTool", "selectTool", "stageMeta",
+      "fileInput", "loadsPalette", "switchesPalette", "sourcesPalette", "connectionPalette", "wireTool", "selectTool", "stageMeta",
       "stageBody", "boardShell", "board", "wireLayer", "snapHint", "componentLayer",
       "placementBanner", "placementName", "colorName", "widthRange", "widthValue",
       "swatchGrid", "wirePreview", "previewCanvas", "selectionSection", "selectionDivider", "selectionHint",
@@ -472,8 +482,9 @@
   /* ---------- Arayüz kurulumu ---------- */
 
   function buildPalette() {
-    DEVICE_KINDS.forEach((kind) => dom.devicesPalette.appendChild(createPaletteItem(kind)));
-    CONNECTION_KINDS.forEach((kind) => dom.connectionPalette.appendChild(createPaletteItem(kind)));
+    Object.entries(PALETTE).forEach(([group, kinds]) => {
+      kinds.forEach((kind) => dom[`${group}Palette`].appendChild(createPaletteItem(kind)));
+    });
   }
 
   function createPaletteItem(kind) {
@@ -488,7 +499,7 @@
       <span class="palette-art" aria-hidden="true">
         <svg viewBox="0 0 120 120" focusable="false"><use href="#${meta.symbol}"></use></svg>
       </span>
-      <span class="palette-name">${meta.name}</span>
+      <span class="palette-name">${meta.boardLabel && meta.group === "sources" ? meta.boardLabel : meta.name}</span>
     `;
     button.addEventListener("pointerdown", (event) => onPalettePointerDown(event, kind));
     button.addEventListener("click", (event) => {
@@ -1979,6 +1990,7 @@
       "no-phase": "faz ulaşmıyor",
       "no-neutral": "nötr ulaşmıyor",
       "two-phase": "iki ucunda da faz var",
+      mixed: "uçları farklı kaynaklardan besleniyor",
       off: "enerji yok"
     };
     const counts = {};
@@ -1989,7 +2001,7 @@
       const name = COMPONENTS[load.kind].name + (total > 1 ? ` ${counts[load.kind]}` : "");
       return { ok: load.status === "ok", text: `${name}: ${load.status === "ok" ? active[load.kind] : problems[load.status]}` };
     });
-    if (!result.hasSource) lines.unshift({ ok: false, text: "Panoda enerji girişi yok." });
+    if (!result.hasSource) lines.unshift({ ok: false, text: "Panoda kaynak (220V / 12V) yok." });
     else if (!result.loads.length) lines.push({ ok: false, text: "Panoda alıcı (lamba, zil, priz…) yok." });
 
     dom.simList.replaceChildren(...lines.map((line) => {

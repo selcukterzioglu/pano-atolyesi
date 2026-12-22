@@ -2153,3 +2153,24 @@ kbd {
 
 /* Ek noktası küçük kalsın: etiketi gösterilmez. */
 .device[data-kind="ek"] .device-label { display: none; }
+
+/* ---------- Dört bölümlü palet ---------- */
+
+@media (min-width: 921px) {
+  .panel-left .palette-section + .palette-section { margin-top: 10px; }
+  .panel-left .palette-title { margin-bottom: 4px; }
+  .panel-left .palette-item { padding-top: 4px; padding-bottom: 5px; gap: 3px; }
+  .panel-left .palette-art { width: 40px; height: 40px; }
+}
+
+@media (max-width: 920px) {
+  .palette-scroll { display: block; }
+  .palette-section { display: block; }
+  .palette-section + .palette-section { margin-top: 10px; }
+  .palette-title { display: flex; }
+  .palette-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+
+@media (max-width: 640px) {
+  .palette-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}

@@ -3,7 +3,7 @@
   "use strict";
 
   const NAMES = {
-    enerji: "enerji girişi", anahtar: "adi anahtar", komitator: "komütatör anahtar",
+    enerji: "220V kaynak", enerji12: "12V kaynak", anahtar: "adi anahtar", komitator: "komütatör anahtar",
     vaviyen: "vaviyen anahtar", ara: "ara vaviyen", sigorta: "sigorta", buton: "buton", lamba: "lamba", zil: "zil",
     kapi: "kapı otomatiği", priz: "priz"
   };
@@ -56,12 +56,6 @@
       parts: { enerji: 1, vaviyen: 2, lamba: 1 },
       // Hangi konumda yandığı serbest; her anahtar lambanın durumunu değiştirmeli.
       expect: ([a, b], [lamp], all) => lamp === (all([0, 0])[0] !== Boolean(a ^ b))
-    },
-    {
-      id: "sigorta", title: "Sigortalı lamba",
-      text: "Adi anahtarlı lamba devresini sigortayla koru. Sigorta faz hattında olsun.",
-      parts: { enerji: 1, sigorta: 1, anahtar: 1, lamba: 1 },
-      expect: ([a], [lamp]) => lamp === Boolean(a)
     },
     {
       id: "ara", title: "Üç yerden kumanda (ara vaviyen)",
@@ -124,7 +118,7 @@
         errors.push(`Kısa devre oluşuyor (${result.short}).`);
         break;
       }
-      if (fuses.length && run(positions, true).loads.some((load) => ["ok", "no-neutral", "two-phase"].includes(load.status))) {
+      if (fuses.length && run(positions, true).loads.some((load) => ["ok", "no-neutral", "two-phase", "mixed"].includes(load.status))) {
         errors.push("Sigorta faz hattının başında olmalı; atınca alıcıda faz kalmamalı.");
         break;
       }
