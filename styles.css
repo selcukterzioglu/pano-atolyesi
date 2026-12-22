@@ -2174,3 +2174,6 @@ kbd {
 @media (max-width: 640px) {
   .palette-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
+
+/* Alıcının çalışma gerilimi */
+.palette-volts { margin-top: -3px; color: var(--dim); font-family: var(--font-mono); font-size: 10px; line-height: 1; }

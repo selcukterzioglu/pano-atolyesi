@@ -3,7 +3,9 @@
   "use strict";
 
   const SWITCH_KINDS = ["anahtar", "komitator", "vaviyen", "ara", "buton", "sigorta"];
-  const LOAD_KINDS = ["lamba", "zil", "kapi", "priz"];
+  const LOAD_KINDS = ["lamba", "lamba12", "zil", "kapi", "priz"];
+  // Alıcıların çalışma gerilimi (volt).
+  const RATINGS = { lamba: 220, lamba12: 12, priz: 220, zil: 12, kapi: 12 };
   const POSITIONS = { anahtar: 2, komitator: 4, vaviyen: 2, ara: 2, buton: 2, sigorta: 2 };
 
   // Anahtarın verilen konumda birbirine bağladığı uç çiftleri.
@@ -55,7 +57,8 @@
     const netsOf = (kind, terminalId) => new Set(components
       .filter((component) => component.kind === kind)
       .map((source) => net(source.id, terminalId)));
-    const systems = ["enerji", "enerji12"].map((kind) => ({ phase: netsOf(kind, "sol"), neutral: netsOf(kind, "sag") }));
+    const systems = [["enerji", 220], ["enerji12", 12]].map(([kind, volts]) => (
+      { volts, phase: netsOf(kind, "sol"), neutral: netsOf(kind, "sag") }));
     const [mains, low] = systems;
     const earth = netsOf("enerji", "alt");
     const meets = (a, b) => [...a].some((item) => b.has(item));
@@ -70,7 +73,8 @@
     const phase = new Set([...mains.phase, ...low.phase]);
     const neutral = new Set([...mains.neutral, ...low.neutral]);
     // Alıcı, iki ucu aynı kaynağın iki kutbuna bağlıysa çalışır.
-    const fed = ([a, b]) => systems.some((s) => (s.phase.has(a) && s.neutral.has(b)) || (s.phase.has(b) && s.neutral.has(a)));
+    // Alıcıyı besleyen sistem; yoksa undefined.
+    const fed = ([a, b]) => systems.find((s) => (s.phase.has(a) && s.neutral.has(b)) || (s.phase.has(b) && s.neutral.has(a)));
 
     const loads = components
       .filter((component) => LOAD_KINDS.includes(component.kind))
@@ -85,8 +89,10 @@
         else if (!phases) status = "no-phase";
         else if (!neutrals) status = "no-neutral";
         else if (!fed(ends)) status = "mixed";
+        else if (fed(ends).volts > RATINGS[component.kind]) status = "over";
+        else if (fed(ends).volts < RATINGS[component.kind]) status = "under";
         const earthed = component.kind === "priz" && earth.has(net(component.id, "alt"));
-        return { id: component.id, kind: component.kind, status, earthed };
+        return { id: component.id, kind: component.kind, status, earthed, rating: RATINGS[component.kind] };
       });
 
     return { hasSource: sources.length > 0, short, loads };
@@ -103,5 +109,5 @@
     return fuses.length && clears(fuses) ? fuses : [];
   }
 
-  globalThis.PanoSim = { SWITCH_KINDS, POSITIONS, netFinder, evaluate, fusesToBlow };
+  globalThis.PanoSim = { SWITCH_KINDS, RATINGS, POSITIONS, netFinder, evaluate, fusesToBlow };
 })();

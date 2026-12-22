@@ -4,7 +4,7 @@
 
   const NAMES = {
     enerji: "220V kaynak", enerji12: "12V kaynak", anahtar: "adi anahtar", komitator: "komütatör anahtar",
-    vaviyen: "vaviyen anahtar", ara: "ara vaviyen", sigorta: "sigorta", buton: "buton", lamba: "lamba", zil: "zil",
+    vaviyen: "vaviyen anahtar", ara: "ara vaviyen", sigorta: "sigorta", buton: "buton", lamba: "lamba (220V)", lamba12: "12V lamba", zil: "zil",
     kapi: "kapı otomatiği", priz: "priz"
   };
 
@@ -28,14 +28,14 @@
     },
     {
       id: "zil", title: "Butonla zil",
-      text: "Zil yalnızca butona basılıyken çalsın.",
-      parts: { enerji: 1, buton: 1, zil: 1 },
+      text: "12V zil yalnızca butona basılıyken çalsın.",
+      parts: { enerji12: 1, buton: 1, zil: 1 },
       expect: ([a], [bell]) => bell === Boolean(a)
     },
     {
       id: "iki-buton", title: "İki butonla kapı otomatiği",
-      text: "Kapı otomatiği iki butonun herhangi birine basılınca çalışsın.",
-      parts: { enerji: 1, buton: 2, kapi: 1 },
+      text: "12V kapı otomatiği iki butonun herhangi birine basılınca çalışsın.",
+      parts: { enerji12: 1, buton: 2, kapi: 1 },
       expect: ([a, b], [door]) => door === Boolean(a || b)
     },
     {
@@ -122,8 +122,12 @@
         errors.push("Sigorta faz hattının başında olmalı; atınca alıcıda faz kalmamalı.");
         break;
       }
+      if (result.loads.some((load) => load.status === "over" || load.status === "under")) {
+        errors.push("Alıcı yanlış gerilime bağlı: zil ve kapı otomatiği 12V, lamba ve priz 220V ister.");
+        break;
+      }
       // Sönük alıcıda faz kalmamalı: anahtar nötrü değil fazı kesmeli.
-      if (result.loads.some((load) => load.status === "no-neutral" || load.status === "two-phase") && switches.length) {
+      if (result.loads.some((load) => load.rating === 220 && (load.status === "no-neutral" || load.status === "two-phase")) && switches.length) {
         errors.push("Alıcı çalışmazken üzerinde faz kalıyor. Anahtar ya da buton faz hattında olmalı; nötr alıcıya doğrudan gitmeli.");
         break;
       }

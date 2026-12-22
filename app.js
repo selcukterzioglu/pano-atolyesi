@@ -20,6 +20,7 @@
     vaviyen: { name: "Vaviyen anahtar", symbol: "sym-vaviyen", size: 76, group: "switches" },
     ara: { name: "Ara vaviyen", symbol: "sym-ara", size: 76, group: "switches" },
     lamba: { name: "Lamba", symbol: "sym-lamba", size: 80, group: "loads" },
+    lamba12: { name: "Lamba 12V", symbol: "sym-lamba12", size: 72, group: "loads" },
     kapi: { name: "Kapı otomatiği", symbol: "sym-kapi", size: 76, group: "loads" },
     priz: { name: "Priz", symbol: "sym-priz", size: 78, group: "loads" },
     buat: { name: "Buat", symbol: "sym-buat", size: 112 },
@@ -33,7 +34,7 @@
   // Paletteki bölümler ve sıraları. Grubu olmayan elemanlar (buat, kasa, sigorta)
   // yalnızca eski kayıtlar açılsın diye tanımlıdır.
   const PALETTE = {
-    loads: ["zil", "lamba", "kapi", "priz"],
+    loads: ["zil", "lamba", "lamba12", "kapi", "priz"],
     switches: ["anahtar", "komitator", "vaviyen", "ara", "buton"],
     sources: ["enerji", "enerji12"],
     connection: ["ek"]
@@ -64,6 +65,10 @@
       { id: "alt", label: "2", mark: "2", x: 0.5, y: 0.95 }
     ],
     lamba: [
+      { id: "sol", label: "Sol", x: 0.05, y: 0.5 },
+      { id: "sag", label: "Sağ", x: 0.95, y: 0.5 }
+    ],
+    lamba12: [
       { id: "sol", label: "Sol", x: 0.05, y: 0.5 },
       { id: "sag", label: "Sağ", x: 0.95, y: 0.5 }
     ],
@@ -493,13 +498,15 @@
     button.type = "button";
     button.className = "palette-item";
     button.dataset.kind = kind;
-    button.title = `${meta.name} — sürükle veya tıklayıp panoya yerleştir`;
-    button.setAttribute("aria-label", `${meta.name} ekle`);
+    const volts = PanoSim.RATINGS[kind] ? `${PanoSim.RATINGS[kind]}V` : "";
+    button.title = `${meta.name}${volts && !meta.name.includes(volts) ? ` (${volts})` : ""} — sürükle veya tıklayıp panoya yerleştir`;
+    button.setAttribute("aria-label", `${meta.name}${volts && !meta.name.includes(volts) ? `, ${volts}` : ""} ekle`);
     button.innerHTML = `
       <span class="palette-art" aria-hidden="true">
         <svg viewBox="0 0 120 120" focusable="false"><use href="#${meta.symbol}"></use></svg>
       </span>
       <span class="palette-name">${meta.boardLabel && meta.group === "sources" ? meta.boardLabel : meta.name}</span>
+      ${volts && !meta.name.includes(volts) ? `<span class="palette-volts">${volts}</span>` : ""}
     `;
     button.addEventListener("pointerdown", (event) => onPalettePointerDown(event, kind));
     button.addEventListener("click", (event) => {
@@ -1984,13 +1991,15 @@
       output.textContent = badge;
     });
 
-    const active = { lamba: "yanıyor", zil: "çalıyor", kapi: "çalışıyor", priz: "gerilim var" };
+    const active = { lamba: "yanıyor", lamba12: "yanıyor", zil: "çalıyor", kapi: "çalışıyor", priz: "gerilim var" };
     const problems = {
       "no-supply": "faz ve nötr ulaşmıyor",
       "no-phase": "faz ulaşmıyor",
       "no-neutral": "nötr ulaşmıyor",
       "two-phase": "iki ucunda da faz var",
       mixed: "uçları farklı kaynaklardan besleniyor",
+      over: "12V'luk alıcı 220V'a bağlı, yanar!",
+      under: "220V'luk alıcı 12V ile çalışmaz",
       off: "enerji yok"
     };
     const counts = {};
@@ -1999,7 +2008,10 @@
       counts[load.kind] = (counts[load.kind] || 0) + 1;
       const total = result.loads.filter((other) => other.kind === load.kind).length;
       const name = COMPONENTS[load.kind].name + (total > 1 ? ` ${counts[load.kind]}` : "");
-      return { ok: load.status === "ok", text: `${name}: ${load.status === "ok" ? active[load.kind] : problems[load.status]}` };
+      let message = load.status === "ok" ? active[load.kind] : problems[load.status];
+      // 12V devrede faz/nötr yerine artı/eksi denir.
+      if (load.rating === 12) message = message.replace("faz ve nötr", "artı ve eksi").replace("faz", "artı").replace("nötr", "eksi");
+      return { ok: load.status === "ok", text: `${name}: ${message}` };
     });
     if (!result.hasSource) lines.unshift({ ok: false, text: "Panoda kaynak (220V / 12V) yok." });
     else if (!result.loads.length) lines.push({ ok: false, text: "Panoda alıcı (lamba, zil, priz…) yok." });
