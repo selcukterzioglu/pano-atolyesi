@@ -2,7 +2,6 @@
 (() => {
   "use strict";
 
-  const JOG = 16; // Bundan kısa son kırılma, önceki parça kaydırılarak yok edilir.
   const same = (a, b) => Math.abs(a - b) < 0.5;
 
   // Üst üste binen ve aynı doğru üzerindeki ara noktaları atar.
@@ -75,36 +74,6 @@
     return [a, from, turn, to, b];
   }
 
-  // anchors: kullanıcının çizdiği yolun sadeleştirilmiş hali.
-  function build(anchors, sideA, sideB) {
-    const start = anchors[0];
-    const end = anchors[anchors.length - 1];
-    if (anchors.length < 3) return tidy(connect(start, end, sideA, sideB));
-
-    const path = [start];
-    for (let index = 1; index < anchors.length - 1; index += 1) {
-      const from = path[path.length - 1];
-      const to = anchors[index];
-      path.push(Math.abs(to[0] - from[0]) >= Math.abs(to[1] - from[1]) ? [to[0], from[1]] : [from[0], to[1]]);
-    }
-
-    const route = tidy(path);
-    const last = route[route.length - 1];
-    if (route.length === 1) return tidy(connect(start, end, sideA, sideB));
-    if (same(last[0], end[0]) || same(last[1], end[1])) return tidy([...route, end]);
-
-    const previous = route[route.length - 2];
-    const horizontal = same(previous[1], last[1]);
-    const cross = horizontal ? 1 : 0;
-    if (route.length > 2 && Math.abs(end[cross] - last[cross]) < JOG) {
-      previous[cross] = end[cross];
-      last[cross] = end[cross];
-      return tidy([...route, end]);
-    }
-    const arrive = axisOf(sideB) || (horizontal ? "y" : "x");
-    return tidy([...route, arrive === "x" ? [last[0], end[1]] : [end[0], last[1]], end]);
-  }
-
   // Uçlar kaydığında komşu köşeyi de kaydırarak dik açıları korur. da/db: [dx, dy].
   function shift(points, da, db) {
     const move = (point, delta) => [point[0] + delta[0], point[1] + delta[1]];
@@ -127,5 +96,5 @@
     return out;
   }
 
-  globalThis.PanoRoute = { tidy, connect, build, shift };
+  globalThis.PanoRoute = { tidy, connect, shift };
 })();

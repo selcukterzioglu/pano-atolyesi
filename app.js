@@ -8,7 +8,6 @@
   const PREVIOUS_KEY = "pano-atolyesi-onceki";
   const ORTHO_KEY = "pano-atolyesi-dik";
   const CORNER_RADIUS = 12;
-  const ORTHO_TOLERANCE = 22;
   const TASK_KEY = "pano-atolyesi-gorevler";
   const HISTORY_LIMIT = 80;
   const SNAP_PAD = 12;
@@ -157,8 +156,6 @@
   let activeWire = null;
   let activeWireBefore = null;
   let activeWirePointerId = null;
-  let activeWireStartTerminal = null;
-  let activeWirePinned = false;
   let wireRenderFrame = 0;
   let widthEditBefore = null;
   let simulating = false;
@@ -568,7 +565,10 @@
     dom.board.addEventListener("pointerleave", () => dom.board.classList.remove("wire-hover"));
     document.addEventListener("pointerdown", onDocumentPointerDown, true);
     document.addEventListener("keydown", onKeyDown);
-    window.addEventListener("blur", cancelPointerGestures);
+    window.addEventListener("blur", () => {
+      activeWirePointerId = null;
+      cancelDragGestures();
+    });
   }
 
   /* ---------- Proje adı ve ayarlar ---------- */
@@ -604,7 +604,7 @@
       return;
     }
     settings.tool = tool;
-    if (activeWirePinned) cancelActiveWire();
+    cancelActiveWire();
     if (tool === "wire") setSelected(null);
     dom.board.classList.remove("wire-hover");
     cancelPlacement();
@@ -742,12 +742,13 @@
   function onBoardPointerDown(event) {
     if (simulating) return;
     if (event.button !== undefined && event.button !== 0 && event.pointerType === "mouse") return;
-    if (activeWirePinned) {
+    if (activeWire) {
       event.preventDefault();
-      finishPinnedWire(event);
+      activeWirePointerId = event.pointerId;
+      activeWire.cursor = clampPoint(pointFromEvent(event));
       return;
     }
-    if (activeWire || deviceDrag || paletteDrag) return;
+    if (deviceDrag || paletteDrag) return;
 
     const terminalElement = event.target.closest ? event.target.closest(".terminal") : null;
     if (terminalElement) {
@@ -774,7 +775,10 @@
         startDeviceDrag(event, component, element);
         return;
       }
-      startWire(event);
+      const point = pointFromEvent(event);
+      const near = nearestTerminal(point.x, point.y);
+      if (near) startWire(event, near, linkTo(near));
+      else toast("Kabloyu bir bağlantı noktasından başlat.");
       return;
     }
 
@@ -794,9 +798,9 @@
   }
 
   function onDocumentPointerDown(event) {
-    if (!activeWirePinned) return;
+    if (!activeWire) return;
     if (event.target.closest && event.target.closest("#board")) return;
-    cancelActiveWire();
+    abandonWire();
   }
 
   function onBoardPointerMove(event) {
@@ -1090,147 +1094,136 @@
 
   /* ---------- Kablo çizimi ---------- */
 
-  function startWire(event, forcedStart = null, startTerminal = null) {
+  /*
+   * Kablo bir uçtan başlar ve başka bir uca bağlanana kadar açık kalır.
+   * Her bas-bırak bir "tıklama"dır: uca denk gelirse bağlar, boşa denk gelirse
+   * dik açıda köşe koyup yönü değiştirir. Bağlanmayan kablo kaydedilmez.
+   */
+  function startWire(event, terminal, link) {
     event.preventDefault();
     if (selectedId || selectedWireId) setSelected(null);
-    let point = clampPoint(forcedStart || pointFromEvent(event));
-    // Uca yakın başlayan serbest çizim de o uca bağlanır.
-    const nearStart = startTerminal ? null : nearestTerminal(point.x, point.y);
-    if (nearStart) point = nearStart;
-    activeWirePointerId = event.pointerId;
+    const start = [round1(terminal.x), round1(terminal.y)];
     activeWireBefore = snapshot();
-    activeWireStartTerminal = startTerminal;
-    activeWirePinned = false;
+    activeWirePointerId = event.pointerId;
     activeWire = {
       id: uid(),
       color: settings.color,
       width: settings.width,
-      points: [[round1(point.x), round1(point.y)]],
+      points: [start], // Dik açıda konan köşeler, serbest çizimde farenin izi.
       ortho,
-      from: startTerminal ? { ...startTerminal } : nearStart ? linkTo(nearStart) : null,
-      to: null
+      from: { ...link },
+      to: null,
+      cursor: { x: start[0], y: start[1] },
+      axis: null,
+      opening: true // İlk basışın bırakılışı, uçta kaldıysa tıklama sayılmaz.
     };
+    const side = linkSide(activeWire.from);
+    activeWire.axis = side === "top" || side === "bottom" ? "y" : "x";
 
-    try {
-      dom.board.setPointerCapture(event.pointerId);
-    } catch (error) {
-      /* Pointer yakalama desteklenmiyorsa pencere dinleyicileri yeterli. */
-    }
-
-    window.addEventListener("pointermove", onWirePointerMove);
-    window.addEventListener("pointerup", onWirePointerUp);
-    window.addEventListener("pointercancel", onWirePointerUp);
+    window.addEventListener("pointermove", onWireMove);
+    window.addEventListener("pointerup", onWireUp);
+    window.addEventListener("pointercancel", onWireUp);
     renderWires();
     updateEmptyHint();
   }
 
-  function onWirePointerMove(event) {
-    if (!activeWire || event.pointerId !== activeWirePointerId) return;
-    event.preventDefault();
-    const point = clampPoint(pointFromEvent(event));
-    const last = activeWire.points[activeWire.points.length - 1];
-    if (Math.hypot(point.x - last[0], point.y - last[1]) < 1.1) return;
-    activeWire.points.push([round1(point.x), round1(point.y)]);
+  function onWireMove(event) {
+    if (!activeWire) return;
+    // Basılıyken pano dışına taşarsa kenarda tutulur.
+    const point = activeWirePointerId === null ? pointInsideBoard(event) : clampPoint(pointFromEvent(event));
+    if (!point) return;
+    activeWire.cursor = point;
+    if (!activeWire.ortho) addTrailPoint(point);
     scheduleWireRender();
   }
 
-  function onWirePointerUp(event) {
+  function addTrailPoint(point) {
+    const last = activeWire.points[activeWire.points.length - 1];
+    if (Math.hypot(point.x - last[0], point.y - last[1]) < 1.1) return;
+    activeWire.points.push([round1(point.x), round1(point.y)]);
+  }
+
+  function onWireUp(event) {
     if (!activeWire || event.pointerId !== activeWirePointerId) return;
-    window.removeEventListener("pointermove", onWirePointerMove);
-    window.removeEventListener("pointerup", onWirePointerUp);
-    window.removeEventListener("pointercancel", onWirePointerUp);
+    activeWirePointerId = null;
+    const opening = activeWire.opening;
+    activeWire.opening = false;
+    if (event.type === "pointercancel") return;
 
-    try {
-      dom.board.releasePointerCapture(activeWirePointerId);
-    } catch (error) {
-      /* Pointer zaten serbest bırakılmış olabilir. */
+    const point = clampPoint(pointFromEvent(event));
+    const start = activeWire.points[0];
+    if (opening && Math.hypot(point.x - start[0], point.y - start[1]) <= TERMINAL_SNAP) {
+      // Kısa sürüklemeyle komşu uca bağlanmak mümkün kalsın.
+      if (!nearestTerminal(point.x, point.y, activeWire.from)) return;
     }
+    clickWire(point);
+  }
 
+  function clickWire(point) {
+    const target = nearestTerminal(point.x, point.y, activeWire.from);
+    if (target) {
+      connectWire(target);
+      return;
+    }
+    activeWire.cursor = point;
+    if (activeWire.ortho) {
+      const last = activeWire.points[activeWire.points.length - 1];
+      const corner = alongAxis(last, point, activeWire.axis);
+      if (Math.hypot(corner[0] - last[0], corner[1] - last[1]) > 4) activeWire.points.push(corner);
+      activeWire.axis = activeWire.axis === "x" ? "y" : "x";
+    } else {
+      addTrailPoint(point);
+    }
+    renderWires();
+  }
+
+  function alongAxis(from, point, axis) {
+    return axis === "x" ? [round1(point.x), from[1]] : [from[0], round1(point.y)];
+  }
+
+  // Açık kablonun verilen uca bağlanmış hali.
+  function routeTo(wire, target) {
+    const end = [round1(target.x), round1(target.y)];
+    if (!wire.ortho) return [...wire.points.slice(0, wire.points.length > 1 ? -1 : 1), end];
+    const last = wire.points[wire.points.length - 1];
+    // Köşe konmadıysa güzergâh uçların yönüne göre kurulur.
+    const path = wire.points.length === 1
+      ? PanoRoute.connect(last, end, linkSide(wire.from), linkSide(linkTo(target)))
+      : PanoRoute.tidy([...wire.points, wire.axis === "x" ? [end[0], last[1]] : [last[0], end[1]], end]);
+    return path.map((point) => [round1(point[0]), round1(point[1])]);
+  }
+
+  function connectWire(target) {
+    const { cursor, axis, opening, ...wire } = activeWire;
+    const points = routeTo(activeWire, target);
+    wire.points = wire.ortho ? points : cleanWirePath(points);
+    wire.to = linkTo(target);
+    const before = activeWireBefore;
+    closeWire();
+    state.wires.push(wire);
+    selectedId = null;
+    selectedWireId = null;
+    commit(before);
+    renderAll();
+  }
+
+  function closeWire() {
+    window.removeEventListener("pointermove", onWireMove);
+    window.removeEventListener("pointerup", onWireUp);
+    window.removeEventListener("pointercancel", onWireUp);
     if (wireRenderFrame) {
       cancelAnimationFrame(wireRenderFrame);
       wireRenderFrame = 0;
     }
-
-    const finished = activeWire;
-    const before = activeWireBefore;
-    const startTerminal = activeWireStartTerminal;
-
-    if (event.type !== "pointercancel") {
-      applyWireEnd(finished, clampPoint(pointFromEvent(event)));
-    }
-
-    if (finished.points.length > 1 && pathLength(finished.points) > 7) {
-      activeWire = null;
-      activeWireBefore = null;
-      activeWirePointerId = null;
-      activeWireStartTerminal = null;
-      activeWirePinned = false;
-      finishWire(finished, before);
-      return;
-    }
-
-    // Bağlantı noktasına kısa tıklama: kablo, hedef tıklanana kadar fareyi izler.
-    if (event.type !== "pointercancel" && startTerminal) {
-      finished.points = [finished.points[0]];
-      activeWire = finished;
-      activeWirePointerId = null;
-      activeWirePinned = true;
-      // Tıkla-bağla: dik açıda farenin izi değil yalnız iki uç kullanılır.
-      finished.direct = true;
-      window.addEventListener("pointermove", onPinnedWireMove);
-      renderWires();
-      updateEmptyHint();
-      return;
-    }
-
     activeWire = null;
     activeWireBefore = null;
     activeWirePointerId = null;
-    activeWireStartTerminal = null;
-    activeWirePinned = false;
-    renderAll();
   }
 
-  function applyWireEnd(wire, finalPoint) {
-    const lastPoint = wire.points[wire.points.length - 1];
-    if (Math.hypot(finalPoint.x - lastPoint[0], finalPoint.y - lastPoint[1]) > 0.5) {
-      wire.points.push([round1(finalPoint.x), round1(finalPoint.y)]);
-    }
-    const endSnap = nearestTerminal(finalPoint.x, finalPoint.y, wire.from);
-    wire.to = null;
-    if (endSnap && wire.points.length > 1) {
-      wire.points[wire.points.length - 1] = [round1(endSnap.x), round1(endSnap.y)];
-      wire.to = linkTo(endSnap);
-    }
-  }
-
-  function finishPinnedWire(event) {
-    if (!activeWire || !activeWirePinned) return;
-    window.removeEventListener("pointermove", onPinnedWireMove);
-    const finished = activeWire;
-    const before = activeWireBefore;
-    activeWire = null;
-    activeWireBefore = null;
-    activeWirePointerId = null;
-    activeWireStartTerminal = null;
-    activeWirePinned = false;
-
-    if (event.type !== "pointercancel") {
-      applyWireEnd(finished, clampPoint(pointFromEvent(event)));
-    }
-    finishWire(finished, before);
-  }
-
-  function finishWire(wire, before) {
-    if (wire.points.length > 1 && pathLength(wire.points) > 7) {
-      wire.points = wire.ortho ? orthoPoints(wire) : cleanWirePath(wire.points);
-      delete wire.direct;
-      state.wires.push(wire);
-      selectedId = null;
-      selectedWireId = null;
-      commit(before);
-    }
-    renderAll();
+  function abandonWire() {
+    if (!activeWire) return;
+    cancelActiveWire();
+    toast("Kablo bir uca bağlanmadı; iptal edildi.");
   }
 
   function linkSide(link) {
@@ -1240,35 +1233,13 @@
     return terminal ? terminalSide(terminal) : null;
   }
 
-  // Ham çizim izinden dik açılı güzergâh.
-  function orthoPoints(wire) {
-    const trail = wire.points;
-    const anchors = wire.direct || trail.length < 3
-      ? [trail[0], trail[trail.length - 1]]
-      : simplifyRdp(trail, ORTHO_TOLERANCE);
-    return PanoRoute.build(anchors, linkSide(wire.from), linkSide(wire.to))
-      .map((point) => [round1(point[0]), round1(point[1])]);
-  }
-
-  // Çizim sürerken görünen hal; uca yaklaşınca oraya oturmuş gibi gösterilir.
+  // Çizim sürerken görünen hal.
   function previewWire(wire) {
-    if (!wire.ortho || wire.points.length < 2) return wire;
+    const near = nearestTerminal(wire.cursor.x, wire.cursor.y, wire.from);
+    if (near) return { ...wire, points: routeTo(wire, near) };
+    if (!wire.ortho) return wire;
     const last = wire.points[wire.points.length - 1];
-    const near = nearestTerminal(last[0], last[1], wire.from);
-    const draft = near
-      ? { ...wire, points: [...wire.points.slice(0, -1), [near.x, near.y]], to: linkTo(near) }
-      : wire;
-    return { ...wire, points: orthoPoints(draft) };
-  }
-
-  function onPinnedWireMove(event) {
-    if (!activeWire || !activeWirePinned) return;
-    const point = pointInsideBoard(event);
-    if (!point) return;
-    const last = activeWire.points[activeWire.points.length - 1];
-    if (Math.hypot(point.x - last[0], point.y - last[1]) < 1.1) return;
-    activeWire.points.push([round1(point.x), round1(point.y)]);
-    scheduleWireRender();
+    return { ...wire, points: [...wire.points, alongAxis(last, wire.cursor, wire.axis)] };
   }
 
   function scheduleWireRender() {
@@ -2187,8 +2158,6 @@
     state.wires = parsed.wires;
     selectedId = null;
     selectedWireId = null;
-    activeWire = null;
-    activeWireStartTerminal = null;
     renderAll();
   }
 
@@ -2318,8 +2287,6 @@
         settings = payload.settings;
         selectedId = null;
         selectedWireId = null;
-        activeWire = null;
-        activeWireStartTerminal = null;
         setProjectNameInUi();
         syncSettingsUi();
         renderAll();
@@ -2378,7 +2345,7 @@
         return;
       }
       if (activeWire) {
-        cancelActiveWire();
+        abandonWire();
         return;
       }
       cancelPlacement();
@@ -2396,30 +2363,17 @@
 
   function cancelActiveWire() {
     if (!activeWire) return;
-    window.removeEventListener("pointermove", onWirePointerMove);
-    window.removeEventListener("pointerup", onWirePointerUp);
-    window.removeEventListener("pointercancel", onWirePointerUp);
-    window.removeEventListener("pointermove", onPinnedWireMove);
-    try {
-      dom.board.releasePointerCapture(activeWirePointerId);
-    } catch (error) {
-      /* yok say */
-    }
-    if (wireRenderFrame) {
-      cancelAnimationFrame(wireRenderFrame);
-      wireRenderFrame = 0;
-    }
-    activeWire = null;
-    activeWireBefore = null;
-    activeWirePointerId = null;
-    activeWireStartTerminal = null;
-    activeWirePinned = false;
+    closeWire();
     renderWires();
     updateEmptyHint();
   }
 
   function cancelPointerGestures() {
-    if (activeWire) cancelActiveWire();
+    cancelActiveWire();
+    cancelDragGestures();
+  }
+
+  function cancelDragGestures() {
     if (deviceDrag) {
       window.removeEventListener("pointermove", onDevicePointerMove);
       window.removeEventListener("pointerup", onDevicePointerUp);
