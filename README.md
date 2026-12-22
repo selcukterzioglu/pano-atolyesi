@@ -1,18 +1,23 @@
-# Pano Atölyesi — ilk taslak
+# Pano Atölyesi
 
-Elektrik tesisatı uygulama panosu üzerinde eleman yerleştirmek ve serbest kablo çizmek için tarayıcıda çalışan, bağımlılıksız bir taslak.
+Elektrik tesisatı uygulama panosu üzerinde eleman yerleştirmek ve serbest kablo çizmek için çalışan, bağımlılıksız bir eğitim programı.
 
-![Pano Atölyesi — masaüstü önizlemesi](onizleme.png)
+![Pano Atölyesi: örnek düzen](onizleme.png)
 
-![Seçili kablo ve kablo ayarları](onizleme-secili.png)
+## İndirip çalıştırmak
 
-![Üç klemensli anahtarlar, üç uçlu enerji girişi ve küçük ek noktası](onizleme-klemensler.png)
+[Son sürümü indirin](https://github.com/selcukterzioglu/pano-atolyesi/releases/latest), zip'i açın:
 
-## Açmak
+- **Windows:** `Pano Atölyesi.exe`
+- **Linux:** `Pano Atölyesi (Linux).com`
 
-`index.html` dosyasını Chrome, Edge veya Firefox ile açmak yeterlidir. Kurulum, derleme veya internet bağlantısı gerekmez.
+Kurulum ve internet gerekmez; klasör USB bellekten de çalışır. Program kendi penceresinde açılır (bilgisayardaki Edge, Chrome, Chromium ya da Brave ile) ve pencere kapanınca kapanır. Taslaklar ve tamamlanan görevler programın yanındaki gizli `.veri` klasöründe durur.
 
-Program her açılışta temiz ve boş panoyla gelir. Denemek için sağdaki **Örnek düzeni yükle** düğmesini kullanabilirsiniz.
+Depoyu indirip `index.html` dosyasını tarayıcıda açmak da yeterlidir; o zaman veriler tarayıcıda saklanır.
+
+Program her açılışta boş panoyla gelir. Denemek için sağdaki **Örnek düzeni yükle** düğmesini kullanabilirsiniz.
+
+Paketi kaynaktan üretmek için Go ve Python 3 gerekir: `node tools/paketle.mjs`. Sonuç `dagitim/` klasörüne yazılır; sürüm numarası `VERSION` dosyasındadır.
 
 ## Neler var
 
@@ -26,14 +31,14 @@ Program her açılışta temiz ve boş panoyla gelir. Denemek için sağdaki **�
 - **Düzenleme:** Yeni çizilen kablo seçilmez; renk ve kalınlık sonraki çizgilere uygulanır. Mevcut bir hattı veya elemanı değiştirmek için “Seç” aracını kullanın. Elemanı gövdesinden sürükleyerek her iki araçta da taşıyabilirsiniz; kabloda renk/kalınlık değiştirin. Sağ paneldeki çöp kutusu veya Delete tuşu seçiliyi kaldırır.
 - **Gerilim:** Zil ve kapı otomatiği 12V, 220V lamba ve priz 220V ile, 12V lamba 12V ile çalışır. 12V’luk alıcı 220V’a bağlanırsa “yanar” uyarısı, 220V’luk alıcı 12V’a bağlanırsa çalışmaz uyarısı çıkar. İki kaynak birbirine değerse kısa devre sayılır. Butonlu zil ve kapı otomatiği görevleri 12V, diğerleri 220V kaynakla yapılır.
 - **Simülasyon:** **Enerji ver** düğmesiyle devre denenir. Adi, komütatör ve vaviyen anahtarlar tıklayınca konum değiştirir; buton basılı tutulduğu sürece kapalıdır. Faz ve nötrü tamamlanan lamba, zil, kapı otomatiği ve priz etkinleşir; eksik olan sağ panelde yazar. Faz–nötr veya faz–toprak kısa devresinde enerji kesilir. Aynı uca gelen kablolar birbirine bağlıdır; bir elemanın farklı uçları birbirine bağlı değildir. Simülasyonda düzenleme kapalıdır (çıkış: Esc).
-- **Görevler:** Sağ paneldeki listeden bir görev seçilir (adi anahtarlı lamba, topraklı priz, butonla zil, iki butonla kapı otomatiği, komütatör, vaviyen). **Kontrol et** tüm anahtar konumlarını dener; kablo güzergâhı serbesttir. Görev seçiliyken **Örnek düzeni yükle** düğmesi kapalıdır. Panoda yalnızca görevde istenen cihazlar bulunmalıdır (ek noktası serbest). Yanlış kablo rengi görevi engellemez, ipucu olarak gösterilir. Tamamlanan görevler tarayıcıda saklanır.
+- **Görevler:** Sağ paneldeki listeden bir görev seçilir (adi anahtarlı lamba, topraklı priz, butonla zil, iki butonla kapı otomatiği, komütatör, vaviyen). **Kontrol et** tüm anahtar konumlarını dener; kablo güzergâhı serbesttir. Görev seçiliyken **Örnek düzeni yükle** düğmesi kapalıdır. Panoda yalnızca görevde istenen cihazlar bulunmalıdır (ek noktası serbest). Yanlış kablo rengi görevi engellemez, ipucu olarak gösterilir. Tamamlanan görevler de saklanır.
 - **Çıktı:** **PNG olarak indir** ve **Yazdır** düğmeleri panoyu ad, tarih ve malzeme listesiyle tek görüntüye çizer.
 - **Kablo taşıma:** Bağlı bir kablonun parçasından tutup sürükleyin; dik açılı kabloda parça kendine dik yönde kayar, uçlar bağlı kalır. Serbest çizim tutulan yerden esner. Sürüklemeden tıklamak ek yapar.
 - **Başlangıç yönü:** Kablo başladıktan sonra başlangıç noktasına tekrar tıklamak yönü yatay/düşey arasında değiştirir.
 - **Ek yapma:** Ek yalnızca buat ve kasa deliklerinin içinde yapılır; kablonun delikten geçen kısmına tıklayın (gerekirse parçayı deliğin içine sürükleyin). Bir kablonun üzerine tıklayınca orada ek oluşur ve yeni kablo oradan başlar; açık bir kabloyu başka bir kablonun üzerinde bitirmek de ek yapar. Ekten çıkan kol silinince ek kalkar ve ana hat yeniden birleşir.
 - **Ek noktası:** Paletten yalnızca buat veya kasa içine bırakılır; oradan geçen kabloları birleştirir. Kutudan dışarı sürüklenemez.
 - **Geçmiş:** Geri al / yinele; en fazla 80 adım.
-- **Kayıt:** Pano her açılışta boş gelir. Çalışma tarayıcıda otomatik saklanır ve **Son çalışmayı getir** düğmesiyle geri alınır (yalnızca bir önceki çalışma tutulur). **Kaydet** düğmesi projeyi JSON olarak indirir, **Aç** düğmesi JSON projesi yükler (panoda çalışma varsa önce onay ister).
+- **Kayıt:** Pano her açılışta boş gelir. Çalışma otomatik saklanır ve **Son çalışmayı getir** düğmesiyle geri alınır (yalnızca bir önceki çalışma tutulur). **Kaydet** düğmesi projeyi JSON olarak indirir, **Aç** düğmesi JSON projesi yükler (panoda çalışma varsa önce onay ister).
 - **Mobil:** Dar ekranlarda on üç elemanın tamamı ızgara düzeninde görünür. Dokunmatikte elemanı tıklayıp panoya dokunarak yerleştirin; bağlantı noktalarına dokunarak kablo başlatabilirsiniz. Taşıma sırasında eleman etiketleri gizlenir; seçilen elemanın adı sağ panelde görünür.
 
 ### Klavye kısayolları
@@ -78,17 +83,17 @@ Görseli yeniden üretmek için delik listesini `tools/pano-uret.mjs` ve `app.js
 }
 ```
 
-## Bu taslağın bilinçli sınırları
+## Bilinçli sınırlar
 
 - Kablo yalnızca uçlarından bağlanır. Bir uca bağlı kablo eleman taşınınca birlikte gelir; eleman silinirse kablo yerinde kalır ve bağlantısı kopar.
 - Simülasyon yalnızca bağlantıyı denetler; akım, güç, kesit hesabı yapmaz. Seri bağlı alıcılar ve topraklama denetimi desteklenmez.
 - SVG dışa aktarma yoktur; PDF için **Yazdır** penceresinden “PDF olarak kaydet” seçilir.
-- Mobil görünüm çalışır durumdadır; bu ilk taslak masaüstü kullanımına göre kurgulanmıştır.
+- Mobil görünüm çalışır durumdadır; program masaüstü kullanımına göre kurgulanmıştır.
 
 ## Kaynaklar ve lisanslar
 
-- Pano delik yerleşimi: kullanıcının yüklediği plançete fotoğrafı.
+- Pano delik yerleşimi: atölyedeki uygulama panosunun fotoğrafı.
 - Ahşap yüzey dokusu: **Oak Veneer 05**, Jenelle van Heerden, Poly Haven, CC0.
   <https://polyhaven.com/a/oak_veneer_05>
 - Yazı tipleri: **Manrope** (SIL OFL) ve **IBM Plex Mono** (SIL OFL).
-- Arayüz kodu ve SVG ikonlar: bu taslak için sıfırdan hazırlandı.
+- Arayüz kodu ve SVG ikonlar: bu program için sıfırdan hazırlandı.
