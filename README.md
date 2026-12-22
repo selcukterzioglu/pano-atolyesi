@@ -30,8 +30,8 @@ Program her açılışta temiz ve boş panoyla gelir. Denemek için sağdaki **�
 - **Sigorta:** Simülasyonda kısa devreyi kesebiliyorsa sigorta atar; tıklayınca yeniden kurulur. Sigortalı lamba ve ara vaviyen görevleri de vardır; sigorta diğer görevlerde de kullanılabilir.
 - **Kablo taşıma:** Bağlı bir kablonun parçasından tutup sürükleyin; dik açılı kabloda parça kendine dik yönde kayar, uçlar bağlı kalır. Serbest çizim tutulan yerden esner. Sürüklemeden tıklamak ek yapar.
 - **Başlangıç yönü:** Kablo başladıktan sonra başlangıç noktasına tekrar tıklamak yönü yatay/düşey arasında değiştirir.
-- **Ek yapma:** Bir kablonun üzerine tıklayınca orada ek oluşur ve yeni kablo oradan başlar; açık bir kabloyu başka bir kablonun üzerinde bitirmek de ek yapar. Ekten çıkan kol silinince ek kalkar ve ana hat yeniden birleşir.
-- **Ek noktası:** Paletten bir kablonun ya da kesişimin üzerine bırakılırsa oradan geçen kabloları birleştirir.
+- **Ek yapma:** Ek yalnızca buat ve kasa deliklerinin içinde yapılır; kablonun delikten geçen kısmına tıklayın (gerekirse parçayı deliğin içine sürükleyin). Bir kablonun üzerine tıklayınca orada ek oluşur ve yeni kablo oradan başlar; açık bir kabloyu başka bir kablonun üzerinde bitirmek de ek yapar. Ekten çıkan kol silinince ek kalkar ve ana hat yeniden birleşir.
+- **Ek noktası:** Paletten yalnızca buat veya kasa içine bırakılır; oradan geçen kabloları birleştirir. Kutudan dışarı sürüklenemez.
 - **Geçmiş:** Geri al / yinele; en fazla 80 adım.
 - **Kayıt:** Pano her açılışta boş gelir. Çalışma tarayıcıda otomatik saklanır ve **Son çalışmayı getir** düğmesiyle geri alınır (yalnızca bir önceki çalışma tutulur). **Kaydet** düğmesi projeyi JSON olarak indirir, **Aç** düğmesi JSON projesi yükler (panoda çalışma varsa önce onay ister).
 - **Mobil:** Dar ekranlarda on iki elemanın tamamı ızgara düzeninde görünür. Dokunmatikte elemanı tıklayıp panoya dokunarak yerleştirin; bağlantı noktalarına dokunarak kablo başlatabilirsiniz. Taşıma sırasında eleman etiketleri gizlenir; seçilen elemanın adı sağ panelde görünür.

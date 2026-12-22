@@ -852,6 +852,10 @@
   function placeArmed(x, y) {
     const kind = armedKind;
     if (!kind) return;
+    if (kind === "ek" && !boxAt(x, y)) {
+      toast(EK_RULE);
+      return;
+    }
 
     const before = snapshot();
     const component = createComponent(kind, x, y);
@@ -882,6 +886,10 @@
   }
 
   function addComponentAt(kind, x, y) {
+    if (kind === "ek" && !boxAt(x, y)) {
+      toast(EK_RULE);
+      return;
+    }
     const before = snapshot();
     const component = createComponent(kind, x, y);
     state.components.push(component);
@@ -901,12 +909,14 @@
 
   function findSnap(kind, x, y) {
     if (kind === "ek") {
+      const box = boxAt(x, y);
+      if (!box) return null;
+      // Kutu içindeki kesişime ya da kabloya, yoksa kutunun ortasına oturur.
       const hit = findWireHit(x, y);
-      const intersection = findNearestIntersection(x, y) ||
-        (hit ? { x: hit.point[0], y: hit.point[1], distance: hit.distance } : null);
-      return intersection
-        ? { x: intersection.x, y: intersection.y, hole: { x: intersection.x, y: intersection.y, r: 15 }, distance: intersection.distance }
-        : null;
+      const onWire = [findNearestIntersection(x, y), hit && { x: hit.point[0], y: hit.point[1] }]
+        .find((place) => place && boxAt(place.x, place.y) === box);
+      const place = onWire || box;
+      return { x: place.x, y: place.y, hole: { x: place.x, y: place.y, r: 15 }, distance: 0 };
     }
 
     let best = null;
@@ -1115,6 +1125,13 @@
 
   /* ---------- Ek noktaları ---------- */
 
+  const EK_RULE = "Ek yalnızca buat veya kasa içinde yapılır.";
+
+  // Noktanın içinde kaldığı buat ya da kasa deliği (küçük delikler sayılmaz).
+  function boxAt(x, y) {
+    return HOLES.find((hole) => hole.r > 20 && Math.hypot(x - hole.x, y - hole.y) <= hole.r) || null;
+  }
+
   function closestOnSegment(x, y, a, b) {
     const dx = b[0] - a[0];
     const dy = b[1] - a[1];
@@ -1267,6 +1284,10 @@
       if (wire.ortho) wire.points = PanoRoute.tidy(wire.points);
       if (commit(drag.before)) renderAll(); else renderWires();
     } else if (drag.tapOnClick && event.type !== "pointercancel") {
+      if (!boxAt(...drag.hit.point)) {
+        toast(EK_RULE);
+        return;
+      }
       const junction = tapWire(drag.hit);
       startWire(event, junction, linkTo(junction), { before: drag.before, axis });
       activeWirePointerId = null;
@@ -1364,6 +1385,9 @@
       connectWire(tapWire(hit), sides);
       return;
     }
+    // Kutu dışındaki kabloya tıklamak ek yapmaz; köşe olarak sayılır.
+    const crossed = findWireHit(point.x, point.y, activeWire.from);
+    if (crossed && !boxAt(...crossed.point)) toast(EK_RULE);
     activeWire.cursor = point;
     if (activeWire.ortho) {
       const start = activeWire.points[0];
@@ -1392,7 +1416,8 @@
   function tapTarget(wire, point) {
     const start = wire.points[0];
     if (Math.hypot(point.x - start[0], point.y - start[1]) <= TERMINAL_SNAP) return null;
-    return findWireHit(point.x, point.y, wire.from);
+    const hit = findWireHit(point.x, point.y, wire.from);
+    return hit && boxAt(...hit.point) ? hit : null;
   }
 
   // Eke bir uçtan değil kablodan gelinirken ana hatta dik varılır.
@@ -1524,6 +1549,7 @@
     x = clamp(x, 0, BOARD_W);
     y = clamp(y, 0, BOARD_H);
 
+    if (deviceDrag.component.kind === "ek" && !boxAt(x, y)) return;
     const snap = deviceDrag.component.kind === "ek" ? null : findSnap(deviceDrag.component.kind, x, y);
     if (snap) {
       x = snap.x;
