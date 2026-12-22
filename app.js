@@ -14,19 +14,21 @@
     buton: { name: "Buton", symbol: "sym-buton", size: 76, group: "devices" },
     zil: { name: "Zil", symbol: "sym-zil", size: 80, group: "devices" },
     anahtar: { name: "Adi anahtar", symbol: "sym-anahtar", size: 76, group: "devices" },
-    komitator: { name: "Komütatör anahtar", symbol: "sym-anahtar", size: 76, group: "devices" },
-    vaviyen: { name: "Vaviyen anahtar", symbol: "sym-anahtar", size: 76, group: "devices" },
+    komitator: { name: "Komütatör anahtar", symbol: "sym-komitator", size: 76, group: "devices" },
+    vaviyen: { name: "Vaviyen anahtar", symbol: "sym-vaviyen", size: 76, group: "devices" },
+    ara: { name: "Ara vaviyen", symbol: "sym-ara", size: 76, group: "devices" },
     lamba: { name: "Lamba", symbol: "sym-lamba", size: 80, group: "devices" },
     kapi: { name: "Kapı otomatiği", symbol: "sym-kapi", size: 76, group: "devices" },
     priz: { name: "Priz", symbol: "sym-priz", size: 78, group: "devices" },
     buat: { name: "Buat", symbol: "sym-buat", size: 96, group: "connection" },
     kasa: { name: "Kasa", symbol: "sym-kasa", size: 80, group: "connection" },
     enerji: { name: "Enerji girişi", symbol: "sym-enerji", size: 68, group: "connection" },
+    sigorta: { name: "Sigorta", symbol: "sym-sigorta", size: 70, group: "connection" },
     ek: { name: "Ek noktası", boardLabel: "Ek", symbol: "sym-ek", size: 30, group: "connection" }
   };
 
-  const DEVICE_KINDS = ["buton", "zil", "anahtar", "komitator", "vaviyen", "lamba", "kapi", "priz"];
-  const CONNECTION_KINDS = ["buat", "kasa", "enerji", "ek"];
+  const DEVICE_KINDS = ["buton", "zil", "anahtar", "komitator", "vaviyen", "ara", "lamba", "kapi", "priz"];
+  const CONNECTION_KINDS = ["buat", "kasa", "enerji", "sigorta", "ek"];
 
   /* Elemanların kablo bağlantı noktaları; x/y, ikon kutusuna göre 0-1 arasıdır. */
   const TERMINAL_LAYOUTS = {
@@ -43,14 +45,14 @@
       { id: "sag", label: "Sağ", x: 0.95, y: 0.5 }
     ],
     komitator: [
-      { id: "sol", label: "Ortak (L)", x: 0.05, y: 0.5 },
-      { id: "sag", label: "1", x: 0.95, y: 0.5 },
-      { id: "alt", label: "2", x: 0.5, y: 0.95 }
+      { id: "sol", label: "Ortak (L)", mark: "L", x: 0.05, y: 0.5 },
+      { id: "sag", label: "1", mark: "1", x: 0.95, y: 0.5 },
+      { id: "alt", label: "2", mark: "2", x: 0.5, y: 0.95 }
     ],
     vaviyen: [
-      { id: "sol", label: "Ortak (L)", x: 0.05, y: 0.5 },
-      { id: "sag", label: "1", x: 0.95, y: 0.5 },
-      { id: "alt", label: "2", x: 0.5, y: 0.95 }
+      { id: "sol", label: "Ortak (L)", mark: "L", x: 0.05, y: 0.5 },
+      { id: "sag", label: "1", mark: "1", x: 0.95, y: 0.5 },
+      { id: "alt", label: "2", mark: "2", x: 0.5, y: 0.95 }
     ],
     lamba: [
       { id: "sol", label: "Sol", x: 0.05, y: 0.5 },
@@ -61,9 +63,9 @@
       { id: "sag", label: "Sağ", x: 0.95, y: 0.5 }
     ],
     priz: [
-      { id: "sol", label: "Sol", x: 0.05, y: 0.5 },
-      { id: "sag", label: "Sağ", x: 0.95, y: 0.5 },
-      { id: "alt", label: "Alt", x: 0.5, y: 0.95 }
+      { id: "sol", label: "Faz (L)", mark: "L", x: 0.05, y: 0.5 },
+      { id: "sag", label: "Nötr (N)", mark: "N", x: 0.95, y: 0.5 },
+      { id: "alt", label: "Toprak (PE)", mark: "PE", x: 0.5, y: 0.95 }
     ],
     buat: [
       { id: "ust", label: "Üst", x: 0.5, y: 0.05 },
@@ -76,9 +78,19 @@
       { id: "sag", label: "Sağ", x: 0.95, y: 0.5 }
     ],
     enerji: [
-      { id: "sol", label: "Faz (L)", x: 0.05, y: 0.5 },
-      { id: "sag", label: "Nötr (N)", x: 0.95, y: 0.5 },
-      { id: "alt", label: "Toprak (PE)", x: 0.5, y: 0.95 }
+      { id: "sol", label: "Faz (L)", mark: "L", x: 0.05, y: 0.5 },
+      { id: "sag", label: "Nötr (N)", mark: "N", x: 0.95, y: 0.5 },
+      { id: "alt", label: "Toprak (PE)", mark: "PE", x: 0.5, y: 0.95 }
+    ],
+    ara: [
+      { id: "g1", label: "Giriş 1", mark: "1", x: 0.05, y: 0.3 },
+      { id: "g2", label: "Giriş 2", mark: "2", x: 0.05, y: 0.7 },
+      { id: "c1", label: "Çıkış 3", mark: "3", x: 0.95, y: 0.3 },
+      { id: "c2", label: "Çıkış 4", mark: "4", x: 0.95, y: 0.7 }
+    ],
+    sigorta: [
+      { id: "sol", label: "Giriş", x: 0.05, y: 0.5 },
+      { id: "sag", label: "Çıkış", x: 0.95, y: 0.5 }
     ],
     ek: []
   };
@@ -213,7 +225,7 @@
       "placementBanner", "placementName", "colorName", "widthRange", "widthValue",
       "swatchGrid", "wirePreview", "previewCanvas", "selectionSection", "selectionDivider", "selectionHint",
       "boardEmpty", "scopeNote", "scopeNoteText", "selectionIcon", "selectionName", "deleteSelected",
-      "demoBtn", "restoreBtn", "clearBtn", "toast", "powerBtn", "powerText", "simSection", "simList",
+      "demoBtn", "pngBtn", "printBtn", "printSheet", "restoreBtn", "clearBtn", "toast", "powerBtn", "powerText", "simSection", "simList",
       "taskCount", "taskSelect", "taskDetail", "taskText", "taskParts", "taskCheck", "taskResult",
       "paletteGhost", "paletteScroll"
     ].forEach((id) => {
@@ -509,6 +521,8 @@
     dom.clearBtn.addEventListener("click", clearBoard);
     dom.demoBtn.addEventListener("click", loadDemo);
     dom.restoreBtn.addEventListener("click", restorePrevious);
+    dom.pngBtn.addEventListener("click", downloadImage);
+    dom.printBtn.addEventListener("click", printBoard);
     dom.widthRange.addEventListener("input", (event) => setWidth(event.target.value));
     ["change", "pointerup", "pointercancel", "blur"].forEach((type) => {
       dom.widthRange.addEventListener(type, commitWidthEdit);
@@ -1612,8 +1626,15 @@
     dom.clearBtn.disabled = true;
     const result = PanoSim.evaluate(state.components, state.wires, switchPositions);
 
-    // Kısa devrede sigorta atmış gibi enerji kesilir.
+    // Kısa devreyi kesen bir sigorta varsa o atar; yoksa enerji tümden kesilir.
     if (result.short) {
+      const blown = PanoSim.fusesToBlow(state.components, state.wires, switchPositions);
+      if (blown.length) {
+        blown.forEach((id) => switchPositions.set(id, 1));
+        toast(`Kısa devre (${result.short})! Sigorta attı.`);
+        applySimulation();
+        return;
+      }
       setSimulating(false);
       toast(`Kısa devre (${result.short})! Enerji kesildi; bağlantıları kontrol et.`);
       return;
@@ -1628,6 +1649,8 @@
       let badge = String(position ? "I" : "0");
       if (component.kind === "vaviyen") badge = position ? "→2" : "→1";
       if (component.kind === "komitator") badge = ["0", "1", "2", "1+2"][position];
+      if (component.kind === "ara") badge = position ? "✕" : "=";
+      if (component.kind === "sigorta") badge = position ? "0" : "I";
       const element = elements.get(component.id);
       let output = element.querySelector(".device-state");
       if (!output) {
@@ -1705,6 +1728,7 @@
     const terminals = TERMINAL_LAYOUTS[component.kind] || [];
     const terminalMarkup = terminals.map((terminal) => `
       <button class="terminal" type="button" data-terminal="${terminal.id}" style="left:${terminal.x * 100}%;top:${terminal.y * 100}%" title="${meta.name} · ${terminal.label} bağlantı noktası" aria-label="${meta.name}, ${terminal.label} bağlantı noktası; kabloyu buradan başlat"></button>
+      ${terminal.mark ? `<span class="terminal-mark" data-side="${terminalSide(terminal)}" style="left:${terminal.x * 100}%;top:${terminal.y * 100}%" aria-hidden="true">${terminal.mark}</span>` : ""}
     `).join("");
 
     element.innerHTML = `
@@ -1717,6 +1741,11 @@
     if (component.id === selectedId) element.classList.add("selected");
     applyDevicePosition(element, component);
     return element;
+  }
+
+  function terminalSide(terminal) {
+    if (terminal.y > 0.9) return "bottom";
+    return terminal.x < 0.5 ? "left" : "right";
   }
 
   function applyDevicePosition(element, component) {
@@ -1779,6 +1808,8 @@
 
         const centerX = item.rect.left + item.rect.width / 2;
         const centerY = item.rect.top + item.rect.height / 2;
+        // Uç harfleri varsa yandaki etiket onların dışında durur (CSS ile aynı boşluk).
+        const sideGap = item.device.querySelector(".terminal-mark") ? 24 : 6;
         const candidates = [
           {
             side: "",
@@ -1793,12 +1824,12 @@
           {
             side: "label-east",
             penalty: 6,
-            rect: { left: item.rect.left + item.rect.width + 6, top: centerY - height / 2, width, height }
+            rect: { left: item.rect.left + item.rect.width + sideGap, top: centerY - height / 2, width, height }
           },
           {
             side: "label-west",
             penalty: 7,
-            rect: { left: item.rect.left - 6 - width, top: centerY - height / 2, width, height }
+            rect: { left: item.rect.left - sideGap - width, top: centerY - height / 2, width, height }
           }
         ];
 
@@ -2102,15 +2133,84 @@
   function downloadProject() {
     const payload = buildPayload();
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    downloadBlob(blob, `${slugify(state.name) || "pano"}.json`);
+    toast("Proje JSON olarak indirildi.");
+  }
+
+  function partsSummary() {
+    return Object.entries(COMPONENTS)
+      .map(([kind, meta]) => [state.components.filter((item) => item.kind === kind).length, meta.name])
+      .filter(([count]) => count)
+      .map(([count, name]) => `${count} ${name}`)
+      .join(", ");
+  }
+
+  function renderImage() {
+    return PanoExport.render({
+      title: state.name,
+      subtitle: `${new Date().toLocaleDateString("tr-TR")} · ${partsSummary() || "Boş pano"}`,
+      width: BOARD_W,
+      height: BOARD_H,
+      wires: state.wires,
+      drawWire,
+      devices: state.components.map((component) => {
+        const meta = COMPONENTS[component.kind];
+        const points = terminalPoints(component);
+        return {
+          x: component.x,
+          y: component.y,
+          size: meta.size,
+          symbol: meta.symbol,
+          label: meta.boardLabel || meta.name,
+          terminals: (TERMINAL_LAYOUTS[component.kind] || []).map((terminal, index) => {
+            const side = terminalSide(terminal);
+            return {
+              x: points[index].x,
+              y: points[index].y,
+              mark: terminal.mark,
+              dx: side === "left" ? -1 : side === "right" ? 1 : 0,
+              dy: side === "bottom" ? 1 : 0
+            };
+          })
+        };
+      })
+    });
+  }
+
+  function downloadBlob(blob, fileName) {
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
     anchor.href = url;
-    anchor.download = `${slugify(state.name) || "pano"}.json`;
+    anchor.download = fileName;
     document.body.appendChild(anchor);
     anchor.click();
     anchor.remove();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-    toast("Proje JSON olarak indirildi.");
+  }
+
+  function downloadImage() {
+    renderImage()
+      .then((canvas) => new Promise((resolve, reject) => {
+        canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("PNG üretilemedi"))), "image/png");
+      }))
+      .then((blob) => {
+        downloadBlob(blob, `${slugify(state.name) || "pano"}.png`);
+        toast("Görüntü PNG olarak indirildi.");
+      })
+      .catch(() => toast("Görüntü oluşturulamadı."));
+  }
+
+  function printBoard() {
+    renderImage()
+      .then((canvas) => {
+        const image = new Image();
+        image.alt = state.name;
+        image.src = canvas.toDataURL("image/png");
+        dom.printSheet.replaceChildren(image);
+        return image.decode();
+      })
+      .then(() => window.print())
+      .catch(() => toast("Yazdırma görüntüsü oluşturulamadı."));
   }
 
   function onFileSelected(event) {

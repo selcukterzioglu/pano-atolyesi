@@ -2029,7 +2029,7 @@ kbd {
 .board.simulating { cursor: default; }
 .board.simulating .device { pointer-events: auto; }
 .board.simulating .device-hit { cursor: default; }
-.board.simulating .device:is([data-kind="anahtar"], [data-kind="komitator"], [data-kind="vaviyen"], [data-kind="buton"]) .device-hit { cursor: pointer; }
+.board.simulating .device:is([data-kind="anahtar"], [data-kind="komitator"], [data-kind="vaviyen"], [data-kind="ara"], [data-kind="sigorta"], [data-kind="buton"]) .device-hit { cursor: pointer; }
 .board.simulating .terminal { pointer-events: none; }
 
 .device-state {
@@ -2093,3 +2093,44 @@ kbd {
 
 .task-parts { margin: -6px 0 10px; color: var(--muted); font-size: 11.5px; }
 .task-check { flex: 0 0 auto; justify-content: center; }
+
+/* ---------- Uç harfleri ---------- */
+
+.terminal-mark {
+  position: absolute;
+  z-index: 5;
+  padding: 1px 2px;
+  border-radius: 3px;
+  background: rgba(255, 248, 233, 0.92);
+  color: #1b170e;
+  font-family: var(--font-mono);
+  font-size: calc(10px * max(var(--s), 0.8));
+  line-height: 1;
+  pointer-events: none;
+}
+
+.terminal-mark[data-side="left"] { transform: translate(calc(-100% - 7px), -50%); }
+.terminal-mark[data-side="right"] { transform: translate(7px, -50%); }
+.terminal-mark[data-side="bottom"] { transform: translate(7px, -10%); }
+
+/* ---------- Yazdırma ---------- */
+
+.print-sheet { display: none; }
+
+@media print {
+  @page { margin: 10mm; }
+  html, body { height: auto; overflow: visible; background: #fff; }
+  body > * { display: none !important; }
+  body > .print-sheet { display: block !important; }
+  .print-sheet img { display: block; max-width: 100%; max-height: 270mm; margin: 0 auto; }
+}
+
+.device.label-east:has(.terminal-mark) .device-label { left: calc(100% + 24px); }
+.device.label-west:has(.terminal-mark) .device-label { right: calc(100% + 24px); }
+
+/* On dört eleman kaydırmadan sığsın. */
+@media (min-width: 921px) {
+  .panel-left .palette-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px; }
+  .panel-left .palette-item { padding-left: 2px; padding-right: 2px; }
+  .panel-left .palette-art { width: 46px; height: 46px; }
+}

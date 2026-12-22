@@ -4,7 +4,7 @@
 
   const NAMES = {
     enerji: "enerji girişi", anahtar: "adi anahtar", komitator: "komütatör anahtar",
-    vaviyen: "vaviyen anahtar", buton: "buton", lamba: "lamba", zil: "zil",
+    vaviyen: "vaviyen anahtar", ara: "ara vaviyen", sigorta: "sigorta", buton: "buton", lamba: "lamba", zil: "zil",
     kapi: "kapı otomatiği", priz: "priz"
   };
 
@@ -56,6 +56,18 @@
       parts: { enerji: 1, vaviyen: 2, lamba: 1 },
       // Hangi konumda yandığı serbest; her anahtar lambanın durumunu değiştirmeli.
       expect: ([a, b], [lamp], all) => lamp === (all([0, 0])[0] !== Boolean(a ^ b))
+    },
+    {
+      id: "sigorta", title: "Sigortalı lamba",
+      text: "Adi anahtarlı lamba devresini sigortayla koru. Sigorta faz hattında olsun.",
+      parts: { enerji: 1, sigorta: 1, anahtar: 1, lamba: 1 },
+      expect: ([a], [lamp]) => lamp === Boolean(a)
+    },
+    {
+      id: "ara", title: "Üç yerden kumanda (ara vaviyen)",
+      text: "İki vaviyen ve bir ara vaviyenle lambayı üç ayrı yerden yakıp söndür.",
+      parts: { enerji: 1, vaviyen: 2, ara: 1, lamba: 1 },
+      expect: ([a, b, c], [lamp], all) => lamp === (all([0, 0, 0])[0] !== Boolean(a ^ b ^ c))
     }
   ];
 
@@ -89,22 +101,31 @@
   function check(task, components, wires) {
     const errors = [];
     Object.keys(NAMES).forEach((kind) => {
+      // Sigorta istenmeyen görevlerde de kullanılabilir.
+      if (kind === "sigorta" && !task.parts.sigorta) return;
       const need = task.parts[kind] || 0;
       const have = components.filter((item) => item.kind === kind).length;
       if (have !== need) errors.push(`${need} adet ${NAMES[kind]} olmalı (panoda ${have}).`);
     });
     if (errors.length) return { passed: false, errors, hints: [] };
 
-    const switches = components.filter((item) => PanoSim.SWITCH_KINDS.includes(item.kind));
-    const run = (positions) => PanoSim.evaluate(
-      components, wires, new Map(switches.map((item, index) => [item.id, positions[index]]))
-    );
+    // Sigortalar devrede sayılır; konumları yalnızca faz denetiminde değiştirilir.
+    const switches = components.filter((item) => item.kind !== "sigorta" && PanoSim.SWITCH_KINDS.includes(item.kind));
+    const fuses = components.filter((item) => item.kind === "sigorta");
+    const run = (positions, fusesOpen = false) => PanoSim.evaluate(components, wires, new Map([
+      ...switches.map((item, index) => [item.id, positions[index]]),
+      ...fuses.map((item) => [item.id, fusesOpen ? 1 : 0])
+    ]));
     const powered = (positions) => run(positions).loads.map((load) => load.status === "ok");
 
     for (const positions of combinations(switches)) {
       const result = run(positions);
       if (result.short) {
         errors.push(`Kısa devre oluşuyor (${result.short}).`);
+        break;
+      }
+      if (fuses.length && run(positions, true).loads.some((load) => ["ok", "no-neutral", "two-phase"].includes(load.status))) {
+        errors.push("Sigorta faz hattının başında olmalı; atınca alıcıda faz kalmamalı.");
         break;
       }
       // Sönük alıcıda faz kalmamalı: anahtar nötrü değil fazı kesmeli.

@@ -2,13 +2,16 @@
 (() => {
   "use strict";
 
-  const SWITCH_KINDS = ["anahtar", "komitator", "vaviyen", "buton"];
+  const SWITCH_KINDS = ["anahtar", "komitator", "vaviyen", "ara", "buton", "sigorta"];
   const LOAD_KINDS = ["lamba", "zil", "kapi", "priz"];
-  const POSITIONS = { anahtar: 2, komitator: 4, vaviyen: 2, buton: 2 };
+  const POSITIONS = { anahtar: 2, komitator: 4, vaviyen: 2, ara: 2, buton: 2, sigorta: 2 };
 
   // Anahtarın verilen konumda birbirine bağladığı uç çiftleri.
   function closedPairs(kind, position) {
     if (kind === "anahtar" || kind === "buton") return position ? [["sol", "sag"]] : [];
+    // Sigortada 0 konumu devrede, 1 atmış/kapatılmış demektir.
+    if (kind === "sigorta") return position ? [] : [["sol", "sag"]];
+    if (kind === "ara") return position ? [["g1", "c2"], ["g2", "c1"]] : [["g1", "c1"], ["g2", "c2"]];
     if (kind === "vaviyen") return [["sol", position ? "alt" : "sag"]];
     if (kind === "komitator") {
       // 0: ikisi de kapalı, 1: yalnız 1, 2: yalnız 2, 3: ikisi birden
@@ -79,5 +82,16 @@
     return { hasSource: sources.length > 0, short, loads };
   }
 
-  globalThis.PanoSim = { SWITCH_KINDS, POSITIONS, netFinder, evaluate };
+  // Kısa devreyi gidermek için atması gereken sigortalar; gideremiyorlarsa boş liste.
+  function fusesToBlow(components, wires, positions) {
+    const fuses = components
+      .filter((item) => item.kind === "sigorta" && !positions.get(item.id))
+      .map((item) => item.id);
+    const clears = (ids) => !evaluate(components, wires, new Map([...positions, ...ids.map((id) => [id, 1])])).short;
+    const single = fuses.find((id) => clears([id]));
+    if (single) return [single];
+    return fuses.length && clears(fuses) ? fuses : [];
+  }
+
+  globalThis.PanoSim = { SWITCH_KINDS, POSITIONS, netFinder, evaluate, fusesToBlow };
 })();
