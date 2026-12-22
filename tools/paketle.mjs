@@ -20,7 +20,8 @@ execFileSync('go', ['test', './...'], { cwd: baslatici, stdio: 'inherit' })
 
 // Yalnız programlar yenilenir; denemeden kalan .veri klasörü silinmez ve zip'e girmez
 mkdirSync(hedef, { recursive: true })
-const dosyalar = ['Pano Atölyesi.exe', 'Pano Atölyesi (Linux).com', 'OKU BENİ.txt']
+const dosyalar = ['Pano Atölyesi.exe', 'Pano Atölyesi (Linux).com', 'OKU BENİ.txt', 'LICENSE']
+cpSync(`${kok}LICENSE`, `${hedef}/LICENSE`)
 for (const [GOOS, ad, ek] of [['windows', dosyalar[0], ' -H=windowsgui'], ['linux', dosyalar[1], '']]) {
   rmSync(`${hedef}/${ad}`, { force: true })
   execFileSync('go', ['build', '-trimpath', '-ldflags', `-s -w${ek}`, '-o', `${hedef}/${ad}`, '.'],
@@ -51,7 +52,7 @@ with zipfile.ZipFile(zipyol, 'w', zipfile.ZIP_DEFLATED) as z:
     for ad in adlar:
         bilgi = zipfile.ZipInfo.from_file(f'{klasor}/{ad}', f'Pano Atölyesi/{ad}')
         bilgi.compress_type = zipfile.ZIP_DEFLATED
-        bilgi.external_attr = (0o100755 if not ad.endswith('.txt') else 0o100644) << 16
+        bilgi.external_attr = (0o100755 if ad.endswith(('.exe', '.com')) else 0o100644) << 16
         z.writestr(bilgi, open(f'{klasor}/{ad}', 'rb').read())
 `, zip, hedef, ...dosyalar], { stdio: 'inherit' })
 console.log(zip)

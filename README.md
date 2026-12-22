@@ -92,6 +92,7 @@ Görseli yeniden üretmek için delik listesini `tools/pano-uret.mjs` ve `app.js
 
 ## Kaynaklar ve lisanslar
 
+- Program kodu [MIT lisansı](LICENSE) ile yayınlanır. Yazı tipleri ve ahşap dokusu aşağıdaki kendi lisanslarına bağlıdır.
 - Pano delik yerleşimi: atölyedeki uygulama panosunun fotoğrafı.
 - Ahşap yüzey dokusu: **Oak Veneer 05**, Jenelle van Heerden, Poly Haven, CC0.
   <https://polyhaven.com/a/oak_veneer_05>
