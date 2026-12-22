@@ -236,10 +236,13 @@
     const components = [
       { id: uid(), kind: "enerji", x: 311, y: 675 },
       { id: uid(), kind: "anahtar", x: 241, y: 455 },
-      { id: uid(), kind: "lamba", x: 521, y: 330 }
+      { id: uid(), kind: "lamba", x: 101, y: 330 },
+      { id: uid(), kind: "lamba", x: 521, y: 330 },
+      { id: uid(), kind: "ek", x: 311, y: 330 }, // anahtarlanmış faz eki (orta buat)
+      { id: uid(), kind: "ek", x: 311, y: 580 } // nötr eki (alt buat)
     ];
 
-    const [enerji, anahtar, lamba] = components;
+    const [enerji, anahtar, sol, sag, fazEki, notrEki] = components;
     // Uçtan uca dik açılı kablo; via ara köşelerdir.
     const link = ([from, fromId], [to, toId], via, color) => {
       const [start, end] = [terminalPoint(from, fromId), terminalPoint(to, toId)];
@@ -257,10 +260,14 @@
     const wires = [
       // Faz: enerji L -> anahtar
       link([enerji, "sol"], [anahtar, "sol"], (a, b) => [[180, a.y], [180, b.y]], "brown"),
-      // Anahtarlanmış faz: anahtar -> lamba
-      link([anahtar, "sag"], [lamba, "sol"], (a, b) => [[300, a.y], [300, 393], [452, 393], [452, b.y]], "black"),
-      // Nötr: lamba -> enerji N
-      link([lamba, "sag"], [enerji, "sag"], (a, b) => [[590, a.y], [590, b.y]], "blue")
+      // Anahtarlanmış faz: anahtar -> ek -> iki lamba (paralel)
+      link([anahtar, "sag"], [fazEki, "o"], (a, b) => [[b.x, a.y]], "black"),
+      link([fazEki, "o"], [sol, "sag"], () => [], "black"),
+      link([fazEki, "o"], [sag, "sol"], () => [], "black"),
+      // Nötr: enerji N -> ek -> iki lamba
+      link([enerji, "sag"], [notrEki, "o"], (a, b) => [[360, a.y], [360, b.y]], "blue"),
+      link([notrEki, "o"], [sol, "sol"], (a, b) => [[40, a.y], [40, b.y]], "blue"),
+      link([notrEki, "o"], [sag, "sag"], (a, b) => [[590, a.y], [590, b.y]], "blue")
     ];
 
     return { name: "Örnek aydınlatma", components, wires };
