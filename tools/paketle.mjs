@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url'
 const yol = (p) => fileURLToPath(new URL(p, import.meta.url))
 const kok = yol('../')
 const baslatici = yol('../baslatici')
-const hedef = yol('../dagitim/Pano Atölyesi')
+const hedef = yol('../dagitim/Tesisat Panosu')
 const surum = readFileSync(yol('../VERSION'), 'utf8').trim()
 
 rmSync(`${baslatici}/web`, { recursive: true, force: true })
@@ -22,7 +22,7 @@ execFileSync('go', ['test', './...'], { cwd: baslatici, stdio: 'inherit' })
 
 // Yalnız programlar yenilenir; denemeden kalan .veri klasörü silinmez ve zip'e girmez
 mkdirSync(hedef, { recursive: true })
-const dosyalar = ['Pano Atölyesi.exe', 'Pano Atölyesi (Linux).com', 'OKU BENİ.txt', 'LICENSE', 'Pano Atölyesi (Windows Eski).exe']
+const dosyalar = ['Tesisat Panosu.exe', 'Tesisat Panosu (Linux).com', 'OKU BENİ.txt', 'LICENSE', 'Tesisat Panosu (Windows Eski).exe']
 cpSync(`${kok}LICENSE`, `${hedef}/LICENSE`)
 // Windows 7 ve 8'i destekleyen son Go sürümü 1.20'dir; 32 bit program 32 ve 64 bit Windows'ta çalışır
 const hedefler = [
@@ -36,30 +36,31 @@ for (const [GOOS, GOARCH, ad, ek, ortam] of hedefler) {
     { cwd: baslatici, stdio: 'inherit', env: { ...process.env, ...ortam, GOOS, GOARCH, CGO_ENABLED: '0' } })
 }
 
-writeFileSync(`${hedef}/${dosyalar[2]}`, `PANO ATÖLYESİ ${surum}
+writeFileSync(`${hedef}/${dosyalar[2]}`, `TESİSAT PANOSU ${surum}
 
 Kurulum ve internet gerekmez. Klasörü USB belleğe de kopyalayabilirsiniz.
 
-Windows 10/11 : "Pano Atölyesi.exe" dosyasına çift tıklayın.
-Windows 7/8   : "Pano Atölyesi (Windows Eski).exe". Bilgisayarda Chrome 109 kurulu olmalı.
+Windows 10/11 : "Tesisat Panosu.exe" dosyasına çift tıklayın.
+Windows 7/8   : "Tesisat Panosu (Windows Eski).exe". Bilgisayarda Chrome 109 kurulu olmalı.
           "Windows bilgisayarınızı korudu" uyarısı çıkarsa: Ek bilgi > Yine de çalıştır.
-Linux   : "Pano Atölyesi (Linux).com" dosyasına çift tıklayın. Açılmazsa bu klasörde
-          uçbirim açıp ./"Pano Atölyesi (Linux).com" yazın.
+Linux   : "Tesisat Panosu (Linux).com" dosyasına çift tıklayın. Açılmazsa bu klasörde
+          uçbirim açıp ./"Tesisat Panosu (Linux).com" yazın.
 
 Program kendi penceresinde açılır; bilgisayardaki Edge, Chrome, Chromium ya da Brave
 kullanılır. Hiçbiri yoksa varsayılan tarayıcıda açılır. Pencereyi kapatınca program da kapanır.
 
 Taslaklar ve tamamlanan görevler bu klasördeki gizli ".veri" klasöründedir.
+Eski "Pano Atölyesi" klasörünüz varsa içindeki ".veri" klasörünü buraya kopyalayın.
 Yeni sürüme geçerken o klasörü silmeyin.
 `)
 
-const zip = yol(`../dagitim/Pano-Atolyesi-${surum}.zip`)
+const zip = yol(`../dagitim/Tesisat-Panosu-${surum}.zip`)
 execFileSync('python3', ['-I', '-c', `
 import sys, zipfile
 zipyol, klasor, *adlar = sys.argv[1:]
 with zipfile.ZipFile(zipyol, 'w', zipfile.ZIP_DEFLATED) as z:
     for ad in adlar:
-        bilgi = zipfile.ZipInfo.from_file(f'{klasor}/{ad}', f'Pano Atölyesi/{ad}')
+        bilgi = zipfile.ZipInfo.from_file(f'{klasor}/{ad}', f'Tesisat Panosu/{ad}')
         bilgi.compress_type = zipfile.ZIP_DEFLATED
         bilgi.external_attr = (0o100755 if ad.endswith(('.exe', '.com')) else 0o100644) << 16
         z.writestr(bilgi, open(f'{klasor}/{ad}', 'rb').read())

@@ -3,7 +3,7 @@ package main
 // Linux'ta (GNOME, KDE) tarayıcının uygulama penceresi görev çubuğunda tarayıcının simgesiyle görünür.
 // Pencere kimliği (Wayland app_id) adresten türetilir: ör. "brave-127.0.0.1__-Default"; tarayıcı
 // --class seçeneğine bakmaz. Bu kimlikle eşleşen gizli bir .desktop dosyası ve simge kullanıcının
-// klasörüne yazılırsa masaüstü pencereyi Pano Atölyesi simgesiyle gösterir.
+// klasörüne yazılırsa masaüstü pencereyi Tesisat Panosu simgesiyle gösterir.
 
 import (
 	"bytes"
@@ -45,7 +45,7 @@ func pencereKimligi(komut []string) string {
 }
 
 func masaustuDosyasi(kimlik, simgeYolu string) string {
-	return "[Desktop Entry]\nType=Application\nName=Pano Atölyesi\nComment=Elektrik tesisatı tezgahı\n" +
+	return "[Desktop Entry]\nType=Application\nName=Tesisat Panosu\nComment=Elektrik tesisatı tezgahı\n" +
 		"Icon=" + simgeYolu + "\nExec=true\nNoDisplay=true\nStartupWMClass=" + kimlik + "\n"
 }
 
@@ -74,7 +74,7 @@ func linuxSimgesiniKur(komut []string, ortam func(string) string) error {
 		}
 		veri = filepath.Join(ev, ".local", "share")
 	}
-	simgeYolu := filepath.Join(veri, "icons", "hicolor", "256x256", "apps", "pano-atolyesi.png")
+	simgeYolu := filepath.Join(veri, "icons", "hicolor", "256x256", "apps", "tesisat-panosu.png")
 	if err := ayniDegilseYaz(simgeYolu, simgePNG); err != nil {
 		return err
 	}

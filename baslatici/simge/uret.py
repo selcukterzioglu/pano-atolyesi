@@ -2,7 +2,7 @@
 """Masaüstü simgesini üretir: simge.svg -> simge.ico, simge-256.png ve ../rsrc_windows_amd64.syso.
 
 Go, Windows için derlerken klasördeki .syso dosyasını kendiliğinden bağlar; böylece
-"Pano Atölyesi.exe" bu simgeyle görünür. Gerekenler: python3 ve rsvg-convert.
+"Tesisat Panosu.exe" bu simgeyle görünür. Gerekenler: python3 ve rsvg-convert.
 Çalıştırma: python3 uret.py (simge.svg değişince yeniden çalıştırılır).
 """
 import os
@@ -48,12 +48,12 @@ def surum_bilgisi(surum):
     sabit = struct.pack('<13I', 0xFEEF04BD, 0x10000, ms, ls, ms, ls, 0x3F, 0, 0x40004, 1, 0, 0, 0)
     alanlar = {
         'CompanyName': 'Selçuk TERZİOĞLU',
-        'FileDescription': 'Pano Atölyesi - elektrik tesisatı uygulama panosu',
+        'FileDescription': 'Tesisat Panosu - elektrik tesisatı uygulama panosu',
         'FileVersion': surum,
-        'InternalName': 'pano-atolyesi',
+        'InternalName': 'tesisat-panosu',
         'LegalCopyright': '© 2026 Selçuk TERZİOĞLU. MIT lisansı.',
-        'OriginalFilename': 'Pano Atölyesi.exe',
-        'ProductName': 'Pano Atölyesi',
+        'OriginalFilename': 'Tesisat Panosu.exe',
+        'ProductName': 'Tesisat Panosu',
         'ProductVersion': surum,
     }
     metinler = [blok(k, (v + '\0').encode('utf-16le'), metin=True) for k, v in alanlar.items()]

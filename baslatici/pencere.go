@@ -79,7 +79,7 @@ func baslatKomut(parcalar []string) error {
 func uygulamayiAc(adres string) {
 	if p := buSistem.pencereKomutu(adres); p != nil {
 		if runtime.GOOS == "linux" {
-			// Görev çubuğunda tarayıcının değil Pano Atölyesi'nin simgesi görünsün
+			// Görev çubuğunda tarayıcının değil Tesisat Panosu'nun simgesi görünsün
 			_ = linuxSimgesiniKur(p, os.Getenv)
 		}
 		if baslatKomut(p) == nil {

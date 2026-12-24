@@ -2,9 +2,17 @@
    (file://) hiçbir şey yapmaz; veriler her zamanki gibi tarayıcıda kalır. */
 (() => {
   "use strict";
+  const OLD_PREFIX = "pano-atolyesi";
+  // Eski adla (Pano Atölyesi) saklanmış veriler bir kez yeni anahtarlara taşınır.
+  const migrate = () => Object.keys(localStorage).filter((name) => name.startsWith(OLD_PREFIX)).forEach((name) => {
+    const renamed = "tesisat-panosu" + name.slice(OLD_PREFIX.length);
+    if (localStorage.getItem(renamed) === null) localStorage.setItem(renamed, localStorage.getItem(name));
+    localStorage.removeItem(name);
+  });
+  migrate();
   if (location.protocol !== "http:" || location.hostname !== "127.0.0.1") return;
 
-  const PREFIX = "pano-atolyesi";
+  const PREFIX = "tesisat-panosu";
   const fromUrl = new URLSearchParams(location.search).get("k");
   if (fromUrl) sessionStorage.setItem("pano-anahtar", fromUrl);
   const key = sessionStorage.getItem("pano-anahtar");
@@ -17,7 +25,8 @@
   }
 
   const api = (path) => `/api/${path}?k=${encodeURIComponent(key)}`;
-  const ownKeys = () => Object.keys(localStorage).filter((name) => name.startsWith(PREFIX));
+  const ownKeys = () => Object.keys(localStorage)
+    .filter((name) => name.startsWith(PREFIX) || name.startsWith(OLD_PREFIX));
   const snapshot = () => JSON.stringify(Object.fromEntries(ownKeys().map((name) => [name, localStorage.getItem(name)])));
 
   // app.js'ten önce, eşzamanlı: klasördeki veri tek doğru kaynaktır.
@@ -28,6 +37,7 @@
   const stored = JSON.parse(request.responseText);
   ownKeys().forEach((name) => localStorage.removeItem(name));
   Object.entries(stored).forEach(([name, value]) => localStorage.setItem(name, value));
+  migrate();
 
   let queue = Promise.resolve();
   let pending = false;
@@ -54,6 +64,9 @@
       if (this === localStorage && String(name).startsWith(PREFIX)) save();
     };
   });
+
+  // Taşınan eski anahtarlar klasöre hemen yazılsın.
+  if (Object.keys(stored).some((name) => name.startsWith(OLD_PREFIX))) save();
 
   const ping = () => fetch(api("yasiyor")).catch(() => {});
   ping();

@@ -1,4 +1,4 @@
-// Pano Atölyesi başlatıcısı: web dosyalarını programın içinden yayınlar, kendi penceresinde açar ve
+// Tesisat Panosu başlatıcısı: web dosyalarını programın içinden yayınlar, kendi penceresinde açar ve
 // taslakları programın yanındaki gizli ".veri" klasöründe saklar.
 package main
 
@@ -223,7 +223,7 @@ func calistir() error {
 	}()
 
 	adres := "http://" + s.adres + "/?k=" + s.anahtar
-	fmt.Println("PANO ATÖLYESİ çalışıyor. Veriler:", veri)
+	fmt.Println("TESİSAT PANOSU çalışıyor. Veriler:", veri)
 	fmt.Println("Pencere açılmazsa şu adresi açın:", adres)
 	if !*tarayicisiz {
 		uygulamayiAc(adres)
@@ -236,7 +236,7 @@ func calistir() error {
 
 func main() {
 	if err := calistir(); err != nil {
-		bildir("Pano Atölyesi açılamadı: " + err.Error())
+		bildir("Tesisat Panosu açılamadı: " + err.Error())
 		os.Exit(1)
 	}
 }

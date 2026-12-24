@@ -1,4 +1,4 @@
-/* Pano Atölyesi — panoyu PNG / yazdırma için tek bir görüntüye çizer. */
+/* Tesisat Panosu — panoyu PNG / yazdırma için tek bir görüntüye çizer. */
 (() => {
   "use strict";
 

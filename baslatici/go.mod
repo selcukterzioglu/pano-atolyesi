@@ -1,3 +1,3 @@
-module pano-atolyesi
+module tesisat-panosu
 
 go 1.20

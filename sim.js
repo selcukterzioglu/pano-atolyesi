@@ -1,4 +1,4 @@
-/* Pano Atölyesi — devre hesabı. Arayüzden bağımsızdır. */
+/* Tesisat Panosu — devre hesabı. Arayüzden bağımsızdır. */
 (() => {
   "use strict";
 

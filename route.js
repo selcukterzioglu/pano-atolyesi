@@ -1,4 +1,4 @@
-/* Pano Atölyesi — dik açılı kablo güzergâhı. Noktalar [x, y] dizisidir; arayüzden bağımsızdır. */
+/* Tesisat Panosu — dik açılı kablo güzergâhı. Noktalar [x, y] dizisidir; arayüzden bağımsızdır. */
 (() => {
   "use strict";
 

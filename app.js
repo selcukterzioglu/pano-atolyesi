@@ -1,14 +1,14 @@
-/* Pano Atölyesi — tek sayfalık, bağımlılıksız elektrik tesisatı taslağı */
+/* Tesisat Panosu — tek sayfalık, bağımlılıksız elektrik tesisatı taslağı */
 (() => {
   "use strict";
 
   const BOARD_W = 622;
   const BOARD_H = 740;
-  const STORAGE_KEY = "pano-atolyesi-v1";
-  const PREVIOUS_KEY = "pano-atolyesi-onceki";
-  const ORTHO_KEY = "pano-atolyesi-dik";
+  const STORAGE_KEY = "tesisat-panosu-v1";
+  const PREVIOUS_KEY = "tesisat-panosu-onceki";
+  const ORTHO_KEY = "tesisat-panosu-dik";
   const CORNER_RADIUS = 12;
-  const TASK_KEY = "pano-atolyesi-gorevler";
+  const TASK_KEY = "tesisat-panosu-gorevler";
   const HISTORY_LIMIT = 80;
   const SNAP_PAD = 12;
 
@@ -356,7 +356,7 @@
 
   function buildPayload() {
     return {
-      app: "pano-atolyesi",
+      app: "tesisat-panosu",
       version: 1,
       project: {
         name: state.name,
@@ -626,7 +626,7 @@
   }
 
   function updateTitle() {
-    document.title = `${state.name || "Yeni pano"} — Pano Atölyesi`;
+    document.title = `${state.name || "Yeni pano"} — Tesisat Panosu`;
   }
 
   function setTool(tool) {

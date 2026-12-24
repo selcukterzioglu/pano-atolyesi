@@ -1,16 +1,16 @@
-# Pano Atölyesi
+# Tesisat Panosu
 
 Elektrik tesisatı uygulama panosu üzerinde eleman yerleştirmek ve serbest kablo çizmek için çalışan, bağımlılıksız bir eğitim programı.
 
-![Pano Atölyesi: örnek düzen](onizleme.png)
+![Tesisat Panosu: örnek düzen](onizleme.png)
 
 ## İndirip çalıştırmak
 
-[Son sürümü indirin](https://github.com/selcukterzioglu/pano-atolyesi/releases/latest), zip'i açın:
+[Son sürümü indirin](https://github.com/selcukterzioglu/tesisat-panosu/releases/latest), zip'i açın:
 
-- **Windows 10/11:** `Pano Atölyesi.exe`
-- **Windows 7/8:** `Pano Atölyesi (Windows Eski).exe` (Chrome 109 gerekir)
-- **Linux:** `Pano Atölyesi (Linux).com`
+- **Windows 10/11:** `Tesisat Panosu.exe`
+- **Windows 7/8:** `Tesisat Panosu (Windows Eski).exe` (Chrome 109 gerekir)
+- **Linux:** `Tesisat Panosu (Linux).com`
 
 Kurulum ve internet gerekmez; klasör USB bellekten de çalışır. Program kendi penceresinde açılır (bilgisayardaki Edge, Chrome, Chromium ya da Brave ile) ve pencere kapanınca kapanır. Taslaklar ve tamamlanan görevler programın yanındaki gizli `.veri` klasöründe durur.
 
@@ -73,7 +73,7 @@ Görseli yeniden üretmek için delik listesini `tools/pano-uret.mjs` ve `app.js
 
 ```json
 {
-  "app": "pano-atolyesi",
+  "app": "tesisat-panosu",
   "version": 1,
   "project": {
     "name": "Yeni pano",

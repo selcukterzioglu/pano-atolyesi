@@ -1,4 +1,4 @@
-/* Pano Atölyesi — görevler ve değerlendirme. Arayüzden bağımsızdır; sim.js'e dayanır. */
+/* Tesisat Panosu — görevler ve değerlendirme. Arayüzden bağımsızdır; sim.js'e dayanır. */
 (() => {
   "use strict";
 
