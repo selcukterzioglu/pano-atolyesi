@@ -4,6 +4,8 @@ Elektrik tesisatı uygulama panosu üzerinde eleman yerleştirmek ve serbest kab
 
 ![Tesisat Panosu: örnek düzen](onizleme.png)
 
+**[Resimli kullanma kılavuzu](https://selcukterzioglu.github.io/tesisat-panosu/)**
+
 ## İndirip çalıştırmak
 
 [Son sürümü indirin](https://github.com/selcukterzioglu/tesisat-panosu/releases/latest), zip'i açın:

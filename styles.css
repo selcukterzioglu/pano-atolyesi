@@ -2180,3 +2180,22 @@ kbd {
 
 /* Yazarın logosu, sol panelin altında */
 .author-logo { display: block; width: 100%; height: auto; margin-top: 10px; font-family: Manrope, sans-serif; }
+
+/* Kılavuz düğmesi ve ilk açılış penceresi */
+a.text-button { text-decoration: none; }
+
+.welcome {
+  width: min(440px, calc(100vw - 32px));
+  padding: 24px;
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  background: var(--panel);
+  color: inherit;
+}
+.welcome::backdrop { background: rgba(10, 9, 7, 0.65); }
+.welcome h2 { margin: 0 0 10px; font-size: 19px; }
+.welcome p { margin: 0 0 14px; line-height: 1.6; }
+.welcome-link { color: #e1ab3e; font-weight: 600; }
+.welcome-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 22px; }
+.welcome-foot label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.welcome-foot input { accent-color: #e1ab3e; }

@@ -179,6 +179,8 @@
   let fitFrame = 0;
   let intersectionCache = null;
 
+  const GUIDE_KEY = "tesisat-panosu-kilavuz-gizle";
+
   // Betik gövdenin sonunda; DOM hazır olduğu için ilk boyamadan önce kurulum yapılır.
   init();
 
@@ -223,6 +225,20 @@
     if (document.fonts && document.fonts.ready) {
       document.fonts.ready.then(() => layoutLabels());
     }
+
+    showWelcome();
+  }
+
+  // "Bir daha gösterme" işaretlenene kadar her açılışta gelir.
+  function showWelcome() {
+    const dialog = document.getElementById("welcome");
+    const hide = document.getElementById("welcomeHide");
+    if (localStorage.getItem(GUIDE_KEY) || typeof dialog.showModal !== "function") return;
+    hide.addEventListener("change", () => {
+      if (hide.checked) localStorage.setItem(GUIDE_KEY, "1");
+      else localStorage.removeItem(GUIDE_KEY);
+    });
+    dialog.showModal();
   }
 
   function cacheDom() {
@@ -2598,6 +2614,8 @@
   /* ---------- Etkileşim yardımcıları ---------- */
 
   function onKeyDown(event) {
+    // Pencere açıkken pano kısayolları çalışmaz.
+    if (document.querySelector("dialog[open]")) return;
     const typing = isTypingTarget(event.target);
     // Simülasyonda düzenleme kısayolları kapalıdır.
     if (simulating) {
