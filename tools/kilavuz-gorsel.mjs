@@ -50,7 +50,6 @@ try {
 
   await gonder('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false })
   await ac()
-  await cek('karsilama')
   await js(`localStorage.setItem('tesisat-panosu-kilavuz-gizle','1')`)
 
   await ac('?demo')
